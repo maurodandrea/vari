@@ -1083,13 +1083,14 @@ function emUpdate(dt){
         v.state='park';v.t=0;
         v.crew.forEach((n,i)=>{n.root.visible=true;const sd=i?-1:1;n.root.position.set(g.position.x+Math.cos(v.rt.h)*1.4*sd,.14,g.position.z-Math.sin(v.rt.h)*1.4*sd);n.home=n.root.position.clone();});}}
     else if(v.state==='chase'||v.state==='flee'){const g=v.g,dx=pp.x-g.position.x,dz=pp.z-g.position.z,d=Math.hypot(dx,dz);
-      let want=Math.atan2(dx,dz);if(v.state==='flee')want+=Math.PI;g.rotation.y+=U.wrapA(want-g.rotation.y)*Math.min(1,dt*2.2);
-      v.cs=Math.min(v.state==='flee'?14:12.5,v.cs+6*dt);const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y);
-      const p={x:g.position.x+fx*v.cs*dt,z:g.position.z+fz*v.cs*dt};v.cols.forEach(c=>c.off=true);if(EQ.collide(p,1.1,w.colliders))v.cs*=.6;v.cols.forEach(c=>c.off=v.state==='flee');
+      let want=Math.atan2(dx,dz);if(v.state==='flee')want+=Math.PI;const dA=U.wrapA(want-g.rotation.y);g.rotation.y+=U.clamp(dA,-1.3*dt,1.3*dt);
+      const top=v.state==='flee'?14:(Math.abs(dA)>.6?5:10.5);v.cs+=U.clamp(top-v.cs,-8*dt,3.5*dt);const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y);
+      const p={x:g.position.x+fx*v.cs*dt,z:g.position.z+fz*v.cs*dt};v.cols.forEach(c=>c.off=true);if(EQ.collide(p,1.1,w.colliders)){v.cs*=.4;v.bumpT=1.2;}if(v.bumpT>0){v.bumpT-=dt;v.cs=Math.min(v.cs,2.5);}v.cols.forEach(c=>c.off=v.state==='flee');
       g.position.x=p.x;g.position.z=p.z;g.position.y=w.height(p.x,p.z);v.cols[0].x=p.x+fx*1.2;v.cols[0].z=p.z+fz*1.2;v.cols[1].x=p.x-fx*1.2;v.cols[1].z=p.z-fz*1.2;
       if(v.state==='flee'){if(v.t>5){w.group.remove(g);v.crew.forEach(n=>w.group.remove(n.root));v.cols.forEach(c=>c.off=true);return false;}return true;}
       v.ct-=dt;const sec=Math.ceil(v.ct);if(sec<v.warn&&[20,10,5].includes(sec)){v.warn=sec;msg('🚓 Ancora '+sec+' secondi!',1.2);}
-      if(d<3.4){v.state='park';v.t=0;R.sp=Math.min(R.sp,1);F.sp=0;if(G.veh)G.veh.sp=0;G.lock=1.2;v.arrived=T;onArrive(v);
+      if(d>55&&v.state==='chase'){v.ct=0;}
+      if(d<3.6){v.state='park';v.t=0;R.sp=Math.min(R.sp,1);F.sp=0;if(G.veh)G.veh.sp=0;G.lock=1.2;v.arrived=T;onArrive(v);
         v.rt.out={x:g.position.x+fx*80,z:g.position.z+fz*80};
         v.crew.forEach((n,i)=>{n.root.visible=true;const sd=i?-1:1;n.root.position.set(g.position.x+Math.cos(g.rotation.y)*1.4*sd,.14,g.position.z-Math.sin(g.rotation.y)*1.4*sd);n.home=n.root.position.clone();});}
       else if(v.ct<=0){v.state='flee';v.t=0;v.sirT=99;G.dmg.shop=0;G.dmg.car=0;EQ.sfx.ding();msg('😅 La polizia ti ha pers'+EQ.A()+' di vista!<small>niente multa questa volta</small>',3.2);}
@@ -1134,29 +1135,41 @@ function onArrive(v){
 const VEH={car:{name:'l\'auto',verb:'🚗 Guida l\'auto',max:22,acc:6,r:1.0,pose:'drive',seat:[.38,.05,-.25]},
   bike:{name:'la bici',verb:'🚲 Prendi la bici',max:8.5,acc:3.2,r:.5,pose:'pedal',seat:[0,-.02,-.2]},
   scooter:{name:'il monopattino',verb:'🛴 Prendi il monopattino',max:7,acc:2.8,r:.45,pose:'scooter',seat:[0,.14,-.05]},
+  police:{name:'l\'auto della polizia',verb:'🚓 Guida l\'auto della polizia',max:27,acc:8,r:1.0,pose:'drive',seat:[.38,.05,-.25]},
+  amb:{name:'l\'ambulanza',verb:'🚑 Guida l\'ambulanza',max:21,acc:5.5,r:1.1,pose:'drive',seat:[.42,.2,.6]},
   moto:{name:'la moto',verb:'🏍️ Guida la moto',max:20,acc:7,r:.6,pose:'moto',seat:[0,-.05,-.28]}};
 function makeVeh(w,kind,x,z,h,col,tp){
   const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
-  const m=kind==='car'?EQ.buildCar(tp||EQ.pick(['hatch','sedan','suv','hatch']),col):kind==='bike'?EQ.buildBike(col):kind==='scooter'?EQ.buildScooter(col):EQ.buildMoto(col);
+  const isC=kind==='car'||kind==='police'||kind==='amb';let lights=null;
+  const m=kind==='police'?(()=>{const q=new THREE.Group();const b=new THREE.Mesh(EQ.carGeo('sedan',0x1f3b7a),EQ.CARMAT);b.castShadow=true;q.add(b);lights=lightBar(q,1.58,[0x2a6bff,0x2a6bff]);sideLabel(q,'POLIZIA','#1f3b7a',.75,1.82,1.8);return q;})()
+    :kind==='amb'?(()=>{const q=new THREE.Group();const b=new THREE.Mesh(EQ.carGeo('van',0xf6f6f6),EQ.CARMAT);b.castShadow=true;q.add(b);lights=lightBar(q,2.32,[0x2a6bff,0xff2a2a]);sideLabel(q,'AMBULANZA','#d62828',1.05,1.95,2.6);return q;})()
+    :kind==='car'?EQ.buildCar(tp||EQ.pick(['hatch','sedan','suv','hatch']),col):kind==='bike'?EQ.buildBike(col):kind==='scooter'?EQ.buildScooter(col):EQ.buildMoto(col);
   inner.add(m);g.position.set(x,w.height(x,z),z);g.rotation.y=h;w.group.add(g);
-  const V={kind,g,inner,x,z,h,sp:0,tip:0,lean:0,cols:kind==='car'?[{x:0,z:0,r:1.05,h:1.4,car:true},{x:0,z:0,r:1.05,h:1.4,car:true}]:[{x:0,z:0,r:.45,h:.9}]};
+  const V={kind,car:isC,lights,siren:false,g,inner,x,z,h,sp:0,tip:0,lean:0,cols:isC?[{x:0,z:0,r:1.05,h:1.4,car:true},{x:0,z:0,r:1.05,h:1.4,car:true}]:[{x:0,z:0,r:.45,h:.9}]};
   w.colliders.push(...V.cols);parkCols(V);(w.vehicles=w.vehicles||[]).push(V);return V;}
 function parkCols(V){const fx=Math.sin(V.h),fz=Math.cos(V.h);V.cols.forEach((c,i)=>{const k=V.cols.length>1?(i?-1.2:1.2):0;c.x=V.x+fx*k;c.z=V.z+fz*k;c.off=false;});}
 function spawnVehicles(w){if(w.vehSpawned)return;w.vehSpawned=true;const n=w.name,mk=(k,x,z,h,c)=>makeVeh(w,k,x,z,h,c);
   if(n==='yard'){mk('car',30,45,-Math.PI/2);mk('car',36.5,45,-Math.PI/2);mk('car',-1.9,64,0);mk('bike',5,27,0);mk('bike',5,30.5,0);mk('scooter',5,34.5,0);mk('moto',5.2,39.5,0);}
   else if(n==='city'){
-    mk('bike',-8,-24.2,Math.PI/2);mk('bike',-6.5,-24.2,Math.PI/2);mk('scooter',-5,-24.2,Math.PI/2);mk('scooter',-3.8,-24.2,Math.PI/2);mk('moto',4,-24.2,Math.PI/2);mk('moto',6,-24.2,Math.PI/2);}
+    mk('bike',-8,-24.2,Math.PI/2);mk('bike',-6.5,-24.2,Math.PI/2);mk('scooter',-5,-24.2,Math.PI/2);mk('scooter',-3.8,-24.2,Math.PI/2);mk('moto',4,-24.2,Math.PI/2);mk('moto',6,-24.2,Math.PI/2);mk('police',11.5,-24.4,Math.PI/2);mk('amb',18.5,-24.4,Math.PI/2);}
   else if(n==='beach'){const sh=w.shore;mk('bike',-40,5,Math.PI/2);mk('scooter',-40,7,Math.PI/2);mk('moto',-44,5.5,Math.PI/2);mk('car',sh(260)-49.6,260,Math.PI);mk('bike',sh(-30)-18,-26,Math.PI/2);}
   else if(n==='home'){mk('car',3.6,26,0);mk('bike',-3.2,22,0);mk('scooter',-4.6,22,0);}
   else if(n==='forest'){const s=w.spawn,rx=-Math.cos(s.h),rz=Math.sin(s.h);mk('bike',s.x+rx*3,s.z+rz*3,s.h);mk('bike',s.x+rx*3.4-Math.sin(s.h)*2,s.z+rz*3.4-Math.cos(s.h)*2,s.h);mk('moto',s.x-rx*3.4,s.z-rz*3.4,s.h);}
 }
 spawnVehicles(yard);
-function nearVeh(){let b=null,bd=9;for(const V of (W().vehicles||[])){if(V===G.veh)continue;const d=Math.hypot(V.x-F.x,V.z-F.z)-(V.kind==='car'?1.4:0);if(d<2.2&&d<bd){bd=d;b=V;}}
+function nearVeh(){let b=null,bd=9;for(const V of (W().vehicles||[])){if(V===G.veh)continue;const d=Math.hypot(V.x-F.x,V.z-F.z)-(V.car?1.4:0);if(d<2.2&&d<bd){bd=d;b=V;}}
   for(const p of (W().parked||[])){if(p.taken)continue;if(Math.abs(p.x-F.x)>5||Math.abs(p.z-F.z)>5)continue;const d=Math.hypot(p.x-F.x,p.z-F.z)-1.4;if(d<2.2&&d<bd){bd=d;b={parked:p,kind:'car'};}}
   return b;}
 function unpark(p){const w=W();p.taken=true;const pa=p.mesh.geometry.attributes.position;for(let i=p.start;i<p.start+p.count;i++)pa.setXYZ(i,0,-50,0);pa.needsUpdate=true;
   p.coll.off=true;w.colliders=w.colliders.filter(c=>c!==p.coll);return makeVeh(w,'car',p.x,p.z,p.ry,p.col,p.tp);}
-function vehActions(A){if(G.state!=='foot'||G.swim||G.sit)return;const V=nearVeh();if(!V)return;
+function takeEm(v){const w=W();G.em=G.em.filter(x=>x!==v);const g=v.g;w.group.remove(g);v.cols.forEach(c=>c.off=true);
+  v.crew.forEach(n=>{if(n.root.visible){n.root.position.set(g.position.x+Math.cos(g.rotation.y)*2.4,.0,g.position.z-Math.sin(g.rotation.y)*2.4);}else w.group.remove(n.root);});
+  if(v.victim&&v.victim.kn)v.victim.kn.hold=false;
+  const V=makeVeh(w,v.kind==='pol'?'police':'amb',g.position.x,g.position.z,g.rotation.y);V.siren=true;enterVeh(V);
+  setTimeout(()=>msg(v.kind==='pol'?'😱 Hai preso l\'auto della polizia!<small>accendi o spegni la sirena con 🚨</small>':'🚑 Sei alla guida dell\'ambulanza!<small>sirena con 🚨</small>',3),300);}
+function vehActions(A){if(G.state!=='foot'||G.swim||G.sit)return;
+  for(const v of G.em){if(!(v.state==='park'||v.state==='back'||v.state==='chase'&&v.cs<1))continue;const d=Math.hypot(v.g.position.x-F.x,v.g.position.z-F.z);if(d<3.4){A.push({id:'takeem',icon:v.kind==='pol'?'🚓':'🚑',label:v.kind==='pol'?'Guida l\'auto della polizia':'Guida l\'ambulanza',fn:()=>takeEm(v)});break;}}
+  const V=nearVeh();if(!V)return;
   A.push({id:'veh',icon:V.tip?'🔧':VEH[V.kind].verb.split(' ')[0],label:V.tip?'Rialza '+VEH[V.kind].name:VEH[V.kind].verb.slice(VEH[V.kind].verb.indexOf(' ')+1),fn:()=>enterVeh(V.parked?unpark(V.parked):V)});}
 function enterVeh(V){
   if(G.leading){waitHere();msg((G.cur?G.cur.def.name:'Il cavallo')+' ti aspetta qui',1.6);}
@@ -1164,14 +1177,14 @@ function enterVeh(V){
   scene.attach(V.g);V.tip=0;V.inner.rotation.z=0;V.sp=0;V.lean=0;
   const D=VEH[V.kind];V.g.add(P.root);P.root.position.set(D.seat[0],D.seat[1],D.seat[2]);P.root.rotation.set(0,0,0);P.pose(1,D.pose,{snap:true});
   G.veh=V;G.state='drive';setTouchMode('foot');$('gait').classList.add('on');snapCam();
-  if(V.kind==='car'){EQ.sfx.buckle();setTimeout(()=>EQ.sfx.engine(.5),300);}else EQ.sfx.click();
+  if(V.car){EQ.sfx.buckle();setTimeout(()=>EQ.sfx.engine(.5),300);}else EQ.sfx.click();
   setTimeout(()=>{if(!G.navTo&&G.veh&&W().portals)msg('🧭 Scegli dove andare<small>tocca il pulsante 🧭</small>',2.6);},2400);
-  msg({car:'🚗 Si parte!',bike:'🚲 Pedala!',scooter:'🛴 Via!',moto:'🏍️ Brum brum!'}[V.kind]+'<small>trascina in su per andare, in giù per frenare</small>',2.2);
+  msg({car:'🚗 Si parte!',bike:'🚲 Pedala!',scooter:'🛴 Via!',moto:'🏍️ Brum brum!',police:'🚓 Sei al volante della polizia!',amb:'🚑 Ambulanza pronta!'}[V.kind]+'<small>trascina in su per andare, in giù per frenare</small>',2.2);
 }
 function leaveVeh(quiet){const V=G.veh;if(!V)return;G.veh=null;EQ.loop('myengine',0);
   scene.attach(P.root);P.root.rotation.set(0,0,0);
   const w=W();w.group.attach(V.g);V.sp=0;parkCols(V);w.colliders.push(...V.cols);(w.vehicles=w.vehicles||[]).push(V);
-  const lx=Math.cos(V.h),lz=-Math.sin(V.h),off=V.kind==='car'?1.6:.9;F.x=V.x+lx*off;F.z=V.z+lz*off;F.h=V.h;F.camYaw=V.h;F.sp=0;
+  const lx=Math.cos(V.h),lz=-Math.sin(V.h),off=V.car?1.6:.9;F.x=V.x+lx*off;F.z=V.z+lz*off;F.h=V.h;F.camYaw=V.h;F.sp=0;
   const q={x:F.x,z:F.z};EQ.collide(q,.3,w.colliders);F.x=q.x;F.z=q.z;
   if(!quiet){G.state='foot';setTouchMode('foot');snapCam();}}
 function vehFall(V,sp0){
@@ -1192,17 +1205,17 @@ function driveUpdate(dt){
   const thr=-inp.y;let tgt=thr>.1?thr*D.max:thr<-.35?-D.max*.25:0;
   if(G.slowT>0)tgt=Math.min(tgt,4);
   const acc=(tgt>V.sp?D.acc:(thr<-.35&&V.sp>0?D.acc*2.2:D.acc*.6));V.sp+=U.clamp(tgt-V.sp,-acc*dt,acc*dt);
-  const steer=U.clamp(inp.x,-1,1);const tr=(V.kind==='car'?.11:.16)*U.clamp(Math.abs(V.sp)/3,0,1)*(1-Math.min(.6,Math.abs(V.sp)/40));
-  V.h-=steer*tr*V.sp*dt*(V.kind==='car'?1:1.2)*(V.sp<0?1:1);
+  const steer=U.clamp(inp.x,-1,1);const tr=(V.car?.11:.16)*U.clamp(Math.abs(V.sp)/3,0,1)*(1-Math.min(.6,Math.abs(V.sp)/40));
+  V.h-=steer*tr*V.sp*dt*(V.car?1:1.2)*(V.sp<0?1:1);
   const px=V.x,pz=V.z,fx=Math.sin(V.h),fz=Math.cos(V.h);
   V.x+=fx*V.sp*dt;V.z+=fz*V.sp*dt;
   // urti con persone, auto, vetrine (stessa logica del cavallo)
   const sg=V.sp<0?-1:1;R.x=V.x;R.z=V.z;R.h=V.h;R.y=0;R.sp=Math.abs(V.sp);R.px=px;R.pz=pz;const sp0=R.sp;
   if(sp0>3.2){impacts(fx*sg,fz*sg,w.colliders);if(R.sp<sp0-.2){V.sp=sg*R.sp;V.x=R.x;V.z=R.z;
-    if(V.kind!=='car'&&sp0>4.5){vehFall(V,sp0);return;}}}
+    if(!V.car&&sp0>4.5){vehFall(V,sp0);return;}}}
   // collisioni
   const pos={x:V.x,z:V.z};let hit=EQ.collide(pos,D.r,w.colliders);
-  if(V.kind==='car'){const a={x:V.x+fx*1.2,z:V.z+fz*1.2},b={x:V.x-fx*1.2,z:V.z-fz*1.2};
+  if(V.car){const a={x:V.x+fx*1.2,z:V.z+fz*1.2},b={x:V.x-fx*1.2,z:V.z-fz*1.2};
     if(EQ.collide(a,1.0,w.colliders)){pos.x+=a.x-(V.x+fx*1.2);pos.z+=a.z-(V.z+fz*1.2);hit=true;}
     if(EQ.collide(b,1.0,w.colliders)){pos.x+=b.x-(V.x-fx*1.2);pos.z+=b.z-(V.z-fz*1.2);hit=true;}}
   for(const j of (w.jumps||[])){if(EQ.segX(px+fx*D.r*2,pz+fz*D.r*2,pos.x+fx*D.r*2,pos.z+fz*D.r*2,j.ax,j.az,j.bx,j.bz)){pos.x=px;pos.z=pz;hit=true;break;}}
@@ -1211,24 +1224,26 @@ function driveUpdate(dt){
   if(w.boundR){const d=Math.hypot(pos.x,pos.z);if(d>w.boundR){pos.x*=w.boundR/d;pos.z*=w.boundR/d;}}
   V.x=pos.x;V.z=pos.z;
   if(hit){const sp=Math.abs(V.sp);
-    if(sp>6){impactShake(Math.min(.8,sp*.04));if(V.kind==='car'){EQ.sfx.crash();if(sp>12)msg('💥 Che botta!',1.4);}else if(sp>5){vehFall(V,sp);return;}else EQ.sfx.bump();}
-    V.sp*=V.kind==='car'?-.15:0;}
+    if(sp>6){impactShake(Math.min(.8,sp*.04));if(V.car){EQ.sfx.crash();if(sp>12)msg('💥 Che botta!',1.4);}else if(sp>5){vehFall(V,sp);return;}else EQ.sfx.bump();}
+    V.sp*=V.car?-.15:0;}
   // portali
   if(G.portalCd>0)G.portalCd-=dt;
   else if(w.portals&&!G.busy){for(const pt of w.portals){if(Math.hypot(V.x-pt.x,V.z-pt.z)<7){G.portalCd=5;travel(pt.to,G.loc);break;}}}
   const gy=w.height(V.x,V.z);
-  V.lean=U.lerp(V.lean,V.kind==='car'?0:U.clamp(steer*Math.abs(V.sp)*.05,-.45,.45),Math.min(1,dt*5));
+  V.lean=U.lerp(V.lean,V.car?0:U.clamp(steer*Math.abs(V.sp)*.05,-.45,.45),Math.min(1,dt*5));
   V.g.position.set(V.x,gy,V.z);V.g.rotation.y=V.h;V.inner.rotation.z=V.lean;
-  if(V.kind==='car'){V.inner.rotation.x=U.lerp(V.inner.rotation.x,-U.clamp((tgt-V.sp)*.004,-.03,.03),Math.min(1,dt*4));}
+  if(V.car){V.inner.rotation.x=U.lerp(V.inner.rotation.x,-U.clamp((tgt-V.sp)*.004,-.03,.03),Math.min(1,dt*4));}
   P.pose(dt,D.pose,{speed:Math.abs(V.sp),steer});
-  if(V.kind==='car'||V.kind==='moto')EQ.loop('myengine',.12+Math.abs(V.sp)*.008,70+Math.abs(V.sp)*(V.kind==='moto'?14:8),1.4,'lowpass');
+  if(V.car||V.kind==='moto')EQ.loop('myengine',.12+Math.abs(V.sp)*.008,70+Math.abs(V.sp)*(V.kind==='moto'?14:8),1.4,'lowpass');
   R.x=V.x;R.z=V.z;R.h=V.h;R.sp=Math.abs(V.sp);
-  const kmh=Math.round(Math.abs(V.sp)*3.6);$('gaitTx').textContent={car:'🚗',bike:'🚲',scooter:'🛴',moto:'🏍️'}[V.kind]+' '+kmh+' km/h'+(V.sp<-.3?' (retro)':'');$('spd').style.width=Math.min(100,Math.abs(V.sp)/D.max*100)+'%';
-  const por=EQ.portrait,cd=V.kind==='car'?(por?9:7.5):(por?6.5:5.2);
-  followCam(V.x,gy,V.z,V.h,cd+Math.abs(V.sp)*.06,V.kind==='car'?(por?3.8:3.1):(por?3:2.5),3,1.2,dt,6);
+  const kmh=Math.round(Math.abs(V.sp)*3.6);$('gaitTx').textContent={car:'🚗',bike:'🚲',scooter:'🛴',moto:'🏍️',police:'🚓',amb:'🚑'}[V.kind]+' '+kmh+' km/h'+(V.sp<-.3?' (retro)':'');$('spd').style.width=Math.min(100,Math.abs(V.sp)/D.max*100)+'%';
+  const por=EQ.portrait,cd=V.car?(por?9:7.5):(por?6.5:5.2);
+  followCam(V.x,gy,V.z,V.h,cd+Math.abs(V.sp)*.06,V.car?(por?3.8:3.1):(por?3:2.5),3,1.2,dt,6);
+  if(V.lights&&V.siren){const bl=Math.floor(T*6)%2;V.lights.forEach((m,i)=>m.material.emissiveIntensity=(i%2===bl)?3:0);V.sirT=(V.sirT||0)-dt;if(V.sirT<=0){V.sirT=3.6;EQ.sfx.siren();}}
   if(!G.busy){const A=[];if(Math.abs(V.sp)<1.5)A.push({id:'vout',icon:'⬇️',label:'Scendi',fn:()=>leaveVeh()});
     navAction(A);
-    A.push({id:'horn',icon:V.kind==='car'||V.kind==='moto'?'📯':'🔔',label:V.kind==='car'||V.kind==='moto'?'Clacson':'Campanello',fn:()=>{(V.kind==='car'||V.kind==='moto'?EQ.sfx.honk2:EQ.sfx.bikebell)();}});
+    if(V.lights)A.push({id:'siren',icon:'🚨',label:V.siren?'Spegni la sirena':'Accendi la sirena',fn:()=>{V.siren=!V.siren;V.sirT=0;if(!V.siren)V.lights.forEach(m=>m.material.emissiveIntensity=0);}});
+    A.push({id:'horn',icon:V.car||V.kind==='moto'?'📯':'🔔',label:V.car||V.kind==='moto'?'Clacson':'Campanello',fn:()=>{(V.car||V.kind==='moto'?EQ.sfx.honk2:EQ.sfx.bikebell)();}});
     setActions(A);}
 }
 function travel(to,from,noFade,text){
