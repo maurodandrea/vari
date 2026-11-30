@@ -443,7 +443,7 @@ function footUpdate(dt){
   if(G.sit||G.ia){socialFoot(dt);return;}
   const inp=G.busy?{x:0,y:0}:EQ.readInput();const m=Math.min(1,Math.hypot(inp.x,inp.y));
   let tsp=0;
-  if(m>.15){const want=F.camYaw-Math.atan2(inp.x,-inp.y);F.h+=U.wrapA(want-F.h)*Math.min(1,dt*9);tsp=G.run?(m>.4?(G.chased?8.6:6.2):3.8):(m>.8?3.8:1.6);}
+  if(m>.15){const want=F.camYaw-Math.atan2(inp.x,-inp.y);F.h+=U.wrapA(want-F.h)*Math.min(1,dt*9);tsp=G.chased?8.6:G.run?(m>.4?6.2:3.8):(m>.8?3.8:1.6);}
   F.sp=U.lerp(F.sp,tsp,Math.min(1,dt*6));
   const px=F.x,pz=F.z;
   F.x+=Math.sin(F.h)*F.sp*dt;F.z+=Math.cos(F.h)*F.sp*dt;
@@ -1102,7 +1102,7 @@ function emUpdate(dt){
         v.crew.forEach((n,i)=>{n.root.visible=true;const sd=i?-1:1;n.root.position.set(g.position.x+Math.cos(v.rt.h)*1.4*sd,.14,g.position.z-Math.sin(v.rt.h)*1.4*sd);n.home=n.root.position.clone();});}}
     else if(v.state==='chase'||v.state==='flee'){const g=v.g,dx=pp.x-g.position.x,dz=pp.z-g.position.z,d=Math.hypot(dx,dz);
       let want=Math.atan2(dx,dz);if(v.state==='flee')want+=Math.PI;const dA=U.wrapA(want-g.rotation.y);g.rotation.y+=U.clamp(dA,-1.3*dt,1.3*dt);
-      const onFoot=G.state==='foot';if(v.state==='chase'){G.chased=T;if(onFoot&&!G.run&&!v.ranMsg){v.ranMsg=1;setRun(true);msg('🏃 Corri! Scappa dalla polizia!',1.8);}}
+      const onFoot=G.state==='foot';if(v.state==='chase'){G.chased=T;if(onFoot&&!v.ranMsg){v.ranMsg=1;msg('🏃 Scappa! Muoviti e corri via dalla polizia',1.8);}}
       const top=v.state==='flee'?14:(Math.abs(dA)>.6?5:(onFoot?7.8:10.5));v.cs+=U.clamp(top-v.cs,-8*dt,3.5*dt);const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y);
       const p={x:g.position.x+fx*v.cs*dt,z:g.position.z+fz*v.cs*dt};v.cols.forEach(c=>c.off=true);if(EQ.collide(p,1.1,w.colliders)){v.cs*=.4;v.bumpT=1.2;}if(v.bumpT>0){v.bumpT-=dt;v.cs=Math.min(v.cs,2.5);}v.cols.forEach(c=>c.off=v.state==='flee');
       g.position.x=p.x;g.position.z=p.z;g.position.y=w.height(p.x,p.z);v.cols[0].x=p.x+fx*1.2;v.cols[0].z=p.z+fz*1.2;v.cols[1].x=p.x-fx*1.2;v.cols[1].z=p.z-fz*1.2;
