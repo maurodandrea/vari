@@ -467,6 +467,31 @@ EQ.buildYard=function(){
   }
   W.colliders.push({x:(SB.x0+SB.x1)/2,z:(SB.z0+SB.z1)/2,hx:(SB.x1-SB.x0)/2+.3,hz:(SB.z1-SB.z0)/2+.15});
   W.spots.SB=SB;
+  /* ---- 4 box davanti al campo allenamento: Dance, Isotta, Caramello, Candy ---- */
+  {const i0=EQ.HORSES.findIndex(h=>h.stable2);const S2={x0:-42,x1:-26,z0:-226.6,z1:-222.1,n:4};const bw2=(S2.x1-S2.x0)/S2.n;
+   patch(W,(S2.x0+S2.x1)/2,(S2.z0+S2.z1)/2,S2.x1-S2.x0,S2.z1-S2.z0,TX.straw(),2.5,.03);
+   patch(W,(S2.x0+S2.x1)/2,S2.z0-1.9,S2.x1-S2.x0+2,3.6,TX.concrete(),3,.025,.9);
+   boxT(W,grp,S2.x1-S2.x0+.3,3.2,.3,(S2.x0+S2.x1)/2,1.6,S2.z1+.15,plaster,3);
+   for(const x of [S2.x0-.15,S2.x1+.15])boxT(W,grp,.3,3.2,S2.z1-S2.z0+.3,x,1.6,(S2.z0+S2.z1)/2,plaster,3);
+   const b2=[],w2=[],p2=[];
+   for(let k=0;k<S2.n;k++){const i=i0+k,cx=S2.x0+bw2*(k+.5);
+     if(k>0){const x=S2.x0+bw2*k;w2.push(EQ.xform(G.box(.1,1.4,S2.z1-S2.z0),x,.7,(S2.z0+S2.z1)/2));for(let z=S2.z0+.15;z<S2.z1;z+=.14)b2.push(EQ.xform(G.cyl(.012,.012,1,5),x,1.9,z));w2.push(EQ.xform(G.box(.12,.08,S2.z1-S2.z0),x,2.42,(S2.z0+S2.z1)/2));}
+     const dw=1.5;for(const sd of [-1,1]){const w=(bw2-dw)/2,x=cx+sd*(dw/2+w/2);w2.push(EQ.xform(G.box(w,1.35,.12),x,.675,S2.z0));for(let xx=x-w/2+.08;xx<x+w/2;xx+=.13)b2.push(EQ.xform(G.cyl(.012,.012,1,5),xx,1.85,S2.z0));w2.push(EQ.xform(G.box(w,.08,.14),x,2.38,S2.z0));}
+     p2.push(EQ.xform(G.box(bw2,.8,.2),cx,2.82,S2.z0));
+     const door=new THREE.Group();door.position.set(cx-dw/2,0,S2.z0-.02);grp.add(door);boxT(W,door,dw-.04,1.3,.08,dw/2,.68,0,woodD,1.2);mesh(G.box(dw-.1,.06,.1),mat(0x2b2b2b,.4,.6),dw/2,1.2,-.01,door);
+     const hd=EQ.HORSES[i];const nt=EQ.labelTex(hd.name,{bg:'#f6efe0',fg:'#4a2a14',w:256,h:80,radius:10,font:'bold 44px Fredoka, Trebuchet MS, sans-serif',border:'#8a5a34'});W.tex.push(nt);
+     const np=mesh(new THREE.PlaneGeometry(.9,.28),new THREE.MeshStandardMaterial({map:nt,roughness:.6}),cx,2.7,S2.z0-.11,grp);np.rotation.y=Math.PI;W.boxTags[i]=np;
+     mesh(G.box(.7,.4,.45),mat(0x9a9a95,.8),cx+bw2/2-.5,1.0,S2.z0+.35,grp);
+     const hay=mesh(G.sph(.3,10,8),new THREE.MeshStandardMaterial({map:TX.straw(),color:C(0xd6c070),roughness:1}),cx+bw2/2-.5,1.18,S2.z0+.35,grp);hay.scale.set(1,.45,.7);hay.visible=false;
+     mesh(G.cyl(.17,.14,.32,14),mat(0x1d1d1d,.5),cx-bw2/2+.4,.16,S2.z1-.4,grp);
+     W.spots.boxes[i]={i,cx,door,hay,horse:{x:cx,z:S2.z0+1.9,h:Math.PI},front:{x:cx,z:S2.z0-1.3},out:{x:cx,z:S2.z0-2.8}};}
+   mesh(EQ.merge(b2),mat(0x2c2c2c,.4,.7),0,0,0,grp);mesh(EQ.merge(w2),new THREE.MeshStandardMaterial({map:woodT,roughness:.85}),0,0,0,grp);mesh(EQ.merge(p2),new THREE.MeshStandardMaterial({map:plaster,roughness:.9}),0,0,0,grp);
+   {const z0=S2.z0-2.2,z1=S2.z1+.9,zr=(z0+z1)/2,yr=4.9,ye=3.05,rw=S2.x1-S2.x0+1.6;
+    for(const [za,zb] of [[z0,zr],[z1,zr]]){const L=Math.hypot(zb-za,yr-ye),a=Math.atan2(yr-ye,zb-za);const rf=boxT(W,grp,rw,.12,L,(S2.x0+S2.x1)/2,(ye+yr)/2,(za+zb)/2,tiles,2.2);rf.rotation.x=-a;}
+    for(let x=S2.x0;x<=S2.x1+.01;x+=bw2){mesh(G.box(.2,3.05,.2),new THREE.MeshStandardMaterial({map:woodT,roughness:.8}),x,1.52,S2.z0-2,grp);W.colliders.push({x,z:S2.z0-2,r:.2});}
+    mesh(G.box(rw,.25,.2),new THREE.MeshStandardMaterial({map:woodT,roughness:.8}),(S2.x0+S2.x1)/2,3.0,S2.z0-2,grp);
+    const lb=sign(W,'SCUDERIA DEL CAMPO',(S2.x0+S2.x1)/2,3.65,S2.z0-2.2,Math.PI,3.6,.7,'#5a2e14');lb.rotation.y=Math.PI;}
+   W.colliders.push({x:(S2.x0+S2.x1)/2,z:(S2.z0+S2.z1)/2,hx:(S2.x1-S2.x0)/2+.3,hz:(S2.z1-S2.z0)/2+.15});W.spots.SB2=S2;}
   // carriola col fieno e secchio carote
   {const cx=-18.6,cz=15.8;const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=-.4;grp.add(g);
    mesh(G.box(.9,.4,1.2),mat(0x2f6b33,.6,.3),0,.55,0,g);const hy=mesh(G.sph(.55,12,10),new THREE.MeshStandardMaterial({map:TX.straw(),roughness:1}),0,.8,0,g);hy.scale.set(.85,.5,1.1);
@@ -559,7 +584,7 @@ EQ.buildYard=function(){
    {const L=[],F=[];for(let i=0;i<900*Q();i++){const x=rnd(x0+1,x1-1),z=rnd(z0+1,z1-1);if(Math.abs(x-Fq.cx)<Fq.hx-M&&Math.abs(z-Fq.cz)<Fq.hz-M)continue;(i%5?L:F).push({x,y:i%5?0:.15,z,ry:rnd(0,3),s:rnd(.7,1.3),col:[0xffffff,0xffe14d,0xff6fa8,0xb38cff][i%4]});}
     tufts(W,L);grp.add(inst(G.sph(.07,6,4),mat(0xffffff,.8),F,false));}
    // alberi tutt'attorno
-   const tr=[];for(let x=x0-7;x<=x1+7;x+=10){for(const z of [z0-7,z1+7]){if(z>Fq.cz&&Math.abs(x-Fq.cx)<8)continue;tr.push({x:x+rnd(-1.5,1.5),z:z+rnd(-1.5,1.5),s:rnd(.85,1.2),ry:rnd(0,TAU)});}}
+   const tr=[];for(let x=x0-7;x<=x1+7;x+=10){for(const z of [z0-7,z1+7]){if(z>Fq.cz&&(Math.abs(x-Fq.cx)<8||(x>-48&&x<-20)))continue;tr.push({x:x+rnd(-1.5,1.5),z:z+rnd(-1.5,1.5),s:rnd(.85,1.2),ry:rnd(0,TAU)});}}
    for(let z=z0+3;z<=z1-3;z+=10){for(const x of [x0-7,x1+7])tr.push({x:x+rnd(-1.5,1.5),z:z+rnd(-1.5,1.5),s:rnd(.85,1.2),ry:rnd(0,TAU)});}
    for(const [cx2,cz2] of [[x0+5,z0+5],[x1-5,z0+5],[x0+5,z1-5],[x1-5,z1-5]])tr.push({x:cx2,z:cz2,s:1.1,ry:rnd(0,3)});
    addTrees(W,'oak',tr,[0x6e9a3e,0x7aa64a,0x5f8a34,0x8ab456],.45);

@@ -15,6 +15,11 @@ EQ.HORSES=[
   {id:'biscotto',name:'Biscotto',race:'Pony, isabella',body:0xc8a06a,dark:0x2a1e14,mane:0x2a1e14,points:true,face:'stella',socks:[0,0,0,0],longMane:true},
   {id:'pepe',name:'Pepe',race:'Pony Shetland, baio',body:0x6e3818,dark:0x1b120c,mane:0x17100b,points:true,face:'stella',socks:[0,0,0,0],longMane:true,pony:.68},
   {id:'fiocco',name:'Fiocco',race:'Pony, grigio',body:0xd8d4cc,dark:0x8f8a82,mane:0xece8df,dapple:true,face:null,socks:[0,0,0,0],muzzle:0x5b5350,longMane:true,pony:.7},
+  // scuderia del campo allenamento
+  {id:'dance',name:'Dance',race:'Cavallo grande, morello',body:0x141211,dark:0x0b0a09,mane:0x080707,face:null,socks:[0,0,0,0],longMane:true,size:1.13,stable2:true},
+  {id:'isotta',name:'Isotta',race:'Cavallo medio, bianco pezzato marrone',body:0xf0ece4,dark:0x7a4422,mane:0xe8e2d6,pinto:true,patch:'#7a4422',face:null,socks:[1,1,1,1],muzzle:0x8a6a5a,stable2:true},
+  {id:'caramello',name:'Caramello',race:'Pony piccolo, caramello',body:0xc0853a,dark:0xa86e2a,mane:0xb87a30,face:'stella',socks:[0,0,0,0],longMane:true,pony:.8,stable2:true},
+  {id:'candy',name:'Candy',race:'Pony cucciolo, bianco',body:0xf6f4ee,dark:0xd8d2c8,mane:0xfbfaf6,face:null,socks:[0,0,0,0],muzzle:0xc8a8a0,longMane:true,pony:.56,stable2:true},
 ];
 /* mantelli per i cavalli degli altri cavalieri */
 EQ.OTHER_COATS=[
@@ -26,7 +31,7 @@ EQ.OTHER_COATS=[
 /* ---------- texture del mantello ---------- */
 const _coatC={},_hairC={};
 function coatTex(def){
-  const key=[def.body,def.dapple,def.pinto,def.apalo].join('_');if(_coatC[key])return _coatC[key];
+  const key=[def.body,def.dapple,def.pinto,def.apalo,def.patch].join('_');if(_coatC[key])return _coatC[key];
   return _coatC[key]=EQ.canvasTex(512,512,(g,w,h)=>{
     const base=new THREE.Color(def.body);
     g.fillStyle=hex(def.body);g.fillRect(0,0,w,h);
@@ -36,7 +41,7 @@ function coatTex(def){
     g.fillStyle=gr;g.fillRect(0,0,w,h);
     if(def.dapple){for(let i=0;i<260;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*12;const rg=g.createRadialGradient(x,y,r*.2,x,y,r);rg.addColorStop(0,'rgba(255,255,255,.35)');rg.addColorStop(.6,'rgba(255,255,255,.12)');rg.addColorStop(1,'rgba(90,85,80,.18)');g.fillStyle=rg;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();}}
     if(def.apalo){for(let i=0;i<500;i++){g.fillStyle=hex(def.dark);g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,3+Math.random()*5,4+Math.random()*6,Math.random()*3,0,TAU);g.fill();}}
-    if(def.pinto){g.fillStyle='#f4f1ea';for(let i=0;i<9;i++){g.beginPath();const x=Math.random()*w,y=Math.random()*h;for(let k=0;k<14;k++){const a=k/14*TAU,r=40+Math.random()*45;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*1.3);}g.fill();}}
+    if(def.pinto){g.fillStyle=def.patch||'#f4f1ea';for(let i=0;i<9;i++){g.beginPath();const x=Math.random()*w,y=Math.random()*h;for(let k=0;k<14;k++){const a=k/14*TAU,r=40+Math.random()*45;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*1.3);}g.fill();}}
     // pelo: piccoli tratti
     for(let i=0;i<9000;i++){const l=Math.random()<.5;g.fillStyle=l?'rgba(255,255,255,.05)':'rgba(0,0,0,.07)';g.fillRect(Math.random()*w,Math.random()*h,1,3+Math.random()*4);}
   },1,1);
@@ -220,7 +225,7 @@ EQ.buildHorse=function(def,opt){
   EQ.mergeStatic(head,ears);EQ.mergeStatic(neck);[T.pad,T.saddle,T.girth,T.bridle,T.halter].forEach(g=>EQ.mergeStatic(g));
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 
-  if(def.pony)root.scale.setScalar(def.pony);
+  if(def.pony)root.scale.setScalar(def.pony);else if(def.size)root.scale.setScalar(def.size);
   Object.assign(H,{root,pivot,neck,head,tail,strands,legs,ears,mouth,bitL,bitR,chin,seat,T,
     anim:{phase:Math.random()*10,amp:0,knee:0,ja:0,offs:GAITS[0].offs.slice(),earT:0,neckX:0,headX:1.05,shake:0,eat:0,t:Math.random()*100},
     tack:{halter:false,pad:false,saddle:false,girth:false,bridle:false,wraps:false,padColor:0x1d3f8a,wrapColor:0x2255aa,halterColor:0xe0487f},
