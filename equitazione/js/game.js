@@ -182,7 +182,7 @@ $('avBtn').addEventListener('click',()=>{EQ.audio();openAvatar();});
 function setGender(g){LS.set('pgender',g);P.setGender(g);
   if(g==='m'){const o=P.outfit,pk=[0xe86aa6,0xe25d9a,0xf08cb8,0x7b3fb0,0x5b2a86],ch={};
     if(/0xf08cb8|0x5b2a86/.test(String(o.top)))ch.top='polo:0x2c3e66';if(pk.includes(o.helmet))ch.helmet=0x1b1b22;if(pk.includes(o.protector))ch.protector=0x23407f;if(pk.includes(o.gloves))ch.gloves=0x1a1a1a;
-    if(Object.keys(ch).length){P.setOutfit(ch);persist();}}document.querySelectorAll('.gbtn').forEach(b=>b.classList.toggle('sel',b.dataset.g===g));$('gTog').textContent=g==='m'?'👦':'👧';}
+    if(Object.keys(ch).length){P.setOutfit(ch);persist();}}document.querySelectorAll('.gbtn').forEach(b=>b.classList.toggle('sel',b.dataset.g===g));$('gTog').textContent=g==='m'?'👦':'👧';document.querySelectorAll('.gA').forEach(e=>e.textContent=g==='m'?'o':'a');}
 document.querySelectorAll('.gbtn').forEach(b=>b.addEventListener('click',()=>{EQ.audio();setGender(b.dataset.g);if(G.avatarEdit)renderAvatar();}));
 $('gTog').addEventListener('click',()=>{EQ.audio();setGender(EQ.gender()==='m'?'f':'m');renderMenu();});
 setGender(EQ.gender());
@@ -224,6 +224,18 @@ function lvlClick(e){const b=e.target.closest('.lvl');if(!b)return;EQ.audio();co
 function goShowRace(l,noFade){const H=G.cur;if(H){H.setTack({pad:true,saddle:true,girth:true,bridle:true,halter:false});}
   G.afterTravel=()=>{const w=W();startCourse(l,true,{mode:'race',A:w.spots.arena});};travel('show','yard',noFade,'🚚 In viaggio verso il concorso ippico…');}
 function truckHome(){G.afterTravel=()=>{};travel('yard','show',false,'🚚 Si torna al maneggio…');}
+/* ---- lezione subito: casco, corpetto e sella già pronti ---- */
+function quickLesson(mode,l){let H=G.cur&&!G.cur.guest?G.cur:horses[G.sel];if(H.stats.hurt){msg('🤕 '+H.def.name+' è infortunato!<small>chiama il veterinario o scegli un altro cavallo</small>',3.5);EQ.sfx.wrong();return;}
+  $('menu').classList.remove('on');$('course').classList.remove('on');
+  fade(mode==='train2'?'🐎 Si va da Carlo…':'🎓 Si va a lezione da Betta…',()=>{
+    if(G.veh)leaveVeh(true);if(G.cur&&G.cur.guest)releaseGuest();if(G.cur&&G.cur.where==='ride')detachRider();
+    G.inside=false;G.hact=null;G.sit=null;G.ia=null;G.balk=null;
+    if(G.world!==yard)travel('yard',null,true);
+    horses.forEach(placeInBox);ensureSafe();G.cur=H;fullTack(H);const A=yard.spots[mode==='train2'?'arena2':'arena'];
+    placeAt(H,{x:A.cx,z:A.cz,h:0},'ride');mountNow();hud(true);setActions([]);
+    if(l!=null)startCourse(l,true,{mode,A});else openCourse(mode,A);
+  },50);}
+$('lessons').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;EQ.audio();const [m,l]=b.dataset.ls.split(':');quickLesson(m,l==null?null:+l);});
 $('lvls').addEventListener('click',lvlClick);$('lvls2').addEventListener('click',lvlClick);
 $('courseNo').onclick=()=>{$('course').classList.remove('on');const m=G.courseCtx&&G.courseCtx.mode;G.state=(m==='truck'||m==='truckShow')?'foot':'ride';};
 $('courseHome').onclick=()=>{$('course').classList.remove('on');truckHome();};
@@ -487,6 +499,10 @@ function yardActions(){
   const A=[], H=G.cur;
   vehActions(A);climbActions(A);placeActions(A);
   if(G.world!==yard){if(G.leading)A.push({id:'mount',icon:'🏇',label:'Monta',fn:startMount,dis:mountBlock()});if(!G.leading)otherHorseActions(A);careActions(A);socialActions(A,false);return A;}
+  if(!G.leading&&G.state==='foot'){const S=yard.spots,nearA=(a,m)=>a&&Math.abs(F.x-a.cx)<a.hx+m&&Math.abs(F.z-a.cz)<a.hz+m;
+    if(nearA(S.arena,10))A.push({id:'qles',icon:'🎓',label:'Lezione subito con Betta',fn:()=>quickLesson('train',null)});
+    if(nearA(S.arena2,10))A.push({id:'qles2',icon:'🐎',label:'Addestramento subito con Carlo',fn:()=>quickLesson('train2',null)});
+    if(near(Y.selleria,2.6))A.push({id:'qles3',icon:'🎓',label:'Lezione subito (già vestit'+EQ.A()+')',fn:()=>quickLesson('train',null)});}
   if(near(Y.selleria,2.6))A.push({id:'dress',icon:'👕',label:'Spogliatoio',fn:startDress,dis:G.leading?'Prima lega il cavallo<small>alla posta o rimettilo nel box</small>':null});
   Y.boxes.forEach((b,i)=>{if(!near(b.front,2.3))return;const h=horses[i];
     if(h.where==='box'){
