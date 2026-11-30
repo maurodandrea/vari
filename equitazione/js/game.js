@@ -1221,7 +1221,7 @@ function driveUpdate(dt){
   const V=G.veh,D=VEH[V.kind],w=W();
   const inp=G.busy?{x:0,y:0}:EQ.readInput();
   const thr=-inp.y;let tgt=thr>.1?thr*D.max:thr<-.35?-D.max*.25:0;
-  if(G.slowT>0)tgt=Math.min(tgt,4);
+  if(G.slowT>0&&!V.lights)tgt=Math.min(tgt,4);
   const acc=(tgt>V.sp?D.acc:(thr<-.35&&V.sp>0?D.acc*2.2:D.acc*.6));V.sp+=U.clamp(tgt-V.sp,-acc*dt,acc*dt);
   const steer=U.clamp(inp.x,-1,1);const tr=(V.car?.11:.16)*U.clamp(Math.abs(V.sp)/3,0,1)*(1-Math.min(.6,Math.abs(V.sp)/40));
   V.h-=steer*tr*V.sp*dt*(V.car?1:1.2)*(V.sp<0?1:1);
