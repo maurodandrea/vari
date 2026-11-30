@@ -144,7 +144,7 @@ function renderMenu(){
   const s=horses[G.sel].stats;
   {const cur=(save.custom[G.sel]&&save.custom[G.sel].coat)||null;const html=COATS.map(c=>`<button class="chip${cur===c.k?' sel':''}" data-coat="${c.k}"><s style="background:#${c.body.toString(16).padStart(6,'0')}${c.pinto?';background-image:radial-gradient(circle at 30% 40%,#fff 30%,transparent 31%)':c.apalo?';background-image:radial-gradient(circle at 40% 40%,#4a4038 18%,transparent 19%),radial-gradient(circle at 70% 70%,#4a4038 14%,transparent 15%)':''}"></s>${c.l}</button>`).join('');
    if(G.coatHtml!==html){G.coatHtml=html;$('coats').innerHTML=html;$('coats2').innerHTML=html;}if(document.activeElement!==$('hName'))$('hName').value=EQ.HORSES[G.sel].name;if(document.activeElement!==$('hName2'))$('hName2').value=EQ.HORSES[G.sel].name;}
-  $('hdesc').textContent=EQ.HORSES[G.sel].race+` · 🌾${s.hunger|0} 🫧${s.clean|0} ⚡${s.energy|0}`;
+  $('hdesc').textContent=EQ.HORSES[G.sel].race+` · 🌾${s.hunger|0} 🫧${s.clean|0} ⚡${s.energy|0}`+(s.hurt?' · 🤕 infortunato: il veterinario lo cura alla partenza':'');
   const lv=LEVELS.map((L,i)=>{const b=save.best['c'+i];return `<button class="lvl" data-l="${i}">${['🐎','🏅','🏆'][i]} ${L.name}<small>${b?b.m+' '+fmt(b.t)+'s':L.sub}</small></button>`;}).join('');
   $('lvls').innerHTML=lv;$('lvls2').innerHTML=lv;
   document.querySelectorAll('.sndB').forEach(b=>b.textContent=EQ.soundOn?'🔊 Suoni sì':'🔇 Suoni no');
@@ -225,7 +225,9 @@ function goShowRace(l,noFade){const H=G.cur;if(H){H.setTack({pad:true,saddle:tru
   G.afterTravel=()=>{const w=W();startCourse(l,true,{mode:'race',A:w.spots.arena});};travel('show','yard',noFade,'🚚 In viaggio verso il concorso ippico…');}
 function truckHome(){G.afterTravel=()=>{};travel('yard','show',false,'🚚 Si torna al maneggio…');}
 /* ---- lezione subito: casco, corpetto e sella già pronti ---- */
-function quickLesson(mode,l){let H=G.cur&&!G.cur.guest?G.cur:horses[G.sel];if(H.stats.hurt){msg('🤕 '+H.def.name+' è infortunato!<small>chiama il veterinario o scegli un altro cavallo</small>',3.5);EQ.sfx.wrong();return;}
+function vetBeforeStart(H){if(!H||!H.stats||!H.stats.hurt)return;H.stats.hurt=0;H.stats.inj=0;H.setTack({wraps:true});persist();
+  setTimeout(()=>msg('🩺 Il veterinario ha curato '+H.def.name+' prima di partire<small>fasce alle zampe · visita 60 €</small>',3.5),1600);}
+function quickLesson(mode,l){let H=G.cur&&!G.cur.guest?G.cur:horses[G.sel];vetBeforeStart(H);
   $('menu').classList.remove('on');$('course').classList.remove('on');
   fade(mode==='train2'?'🐎 Si va da Carlo…':'🎓 Si va a lezione da Betta…',()=>{
     if(G.veh)leaveVeh(true);if(G.cur&&G.cur.guest)releaseGuest();if(G.cur&&G.cur.where==='ride')detachRider();
@@ -256,7 +258,7 @@ function startYard(){
   });
 }
 function quickRide(next,text){
-  {const H=horses[G.sel];if(H.stats.hurt){msg('🤕 '+H.def.name+' è infortunato!<small>scegli un altro cavallo, oppure vai al maneggio e chiama il veterinario dal box</small>',4);EQ.sfx.wrong();return;}}
+  vetBeforeStart(horses[G.sel]);
   $('menu').classList.remove('on');
   fade(text||(EQ.pname()+' si prepara…'),()=>{
     horses.forEach(placeInBox);ensureSafe();
