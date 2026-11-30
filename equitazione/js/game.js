@@ -40,7 +40,7 @@ EQ.setSky(yard.sky);
 const Y=yard.spots;
 EQ.gender=()=>LS.get('pgender','f');EQ.A=()=>EQ.gender()==='m'?'o':'a';
 EQ.pname=()=>(LS.get('pname','')||'').trim()||(EQ.gender()==='m'?'Amico':'Amica');
-const P=EQ.buildGiorgia(); P.setOutfit(save.outfit); P.setGender(EQ.gender()); scene.add(P.root);
+const P=EQ.buildGiorgia(); P.setOutfit(save.outfit); P.look=LS.get('look',{})||{}; P.setGender(EQ.gender()); scene.add(P.root);
 const horses=EQ.HORSES.map((d,i)=>{const H=EQ.buildHorse(d);H.i=i;H.stats=save.horses[i];scene.add(H.root,H.reins,H.rope);H.x=0;H.z=0;H.h=0;H.sp=0;H.st={};H.bt=rnd(1,4);
   H.addDirt(Math.round((100-H.stats.clean)/4));H.dirt0=H.dirtLeft();return H;});
 const G={state:'boot',world:yard,loc:'yard',cur:null,leading:false,sel:U.clamp(save.sel|0,0,horses.length-1),act:null,course:null,trip:null,busy:false,lock:0,didRide:false};
@@ -140,7 +140,7 @@ function ensureSafe(){if(P.outfit.helmet==null||P.outfit.protector==null){P.setO
 
 /* ======================= MENU ======================= */
 function renderMenu(){
-  $('horses').innerHTML=EQ.HORSES.map((h,i)=>`<button class="hz${i===G.sel?' sel':''}" data-i="${i}"><i style="background:#${h.body.toString(16).padStart(6,'0')}${h.pinto?';background-image:radial-gradient(circle at 30% 40%,#fff 25%,transparent 26%),radial-gradient(circle at 70% 70%,#fff 20%,transparent 21%)':''}"></i>${h.name}</button>`).join('');
+  $('horses').innerHTML=EQ.HORSES.map((h,i)=>`<button class="hz${i===G.sel?' sel':''}" data-i="${i}"><i style="background:#${h.body.toString(16).padStart(6,'0')}${h.pinto?';background-image:radial-gradient(circle at 30% 40%,#fff 25%,transparent 26%),radial-gradient(circle at 70% 70%,#fff 20%,transparent 21%)':''}"></i>${h.name}${horses[i]&&horses[i].stats&&horses[i].stats.hurt?' 🤕':''}</button>`).join('');
   const s=horses[G.sel].stats;
   {const cur=(save.custom[G.sel]&&save.custom[G.sel].coat)||null;const html=COATS.map(c=>`<button class="chip${cur===c.k?' sel':''}" data-coat="${c.k}"><s style="background:#${c.body.toString(16).padStart(6,'0')}${c.pinto?';background-image:radial-gradient(circle at 30% 40%,#fff 30%,transparent 31%)':c.apalo?';background-image:radial-gradient(circle at 40% 40%,#4a4038 18%,transparent 19%),radial-gradient(circle at 70% 70%,#4a4038 14%,transparent 15%)':''}"></s>${c.l}</button>`).join('');
    if(G.coatHtml!==html){G.coatHtml=html;$('coats').innerHTML=html;$('coats2').innerHTML=html;}if(document.activeElement!==$('hName'))$('hName').value=EQ.HORSES[G.sel].name;if(document.activeElement!==$('hName2'))$('hName2').value=EQ.HORSES[G.sel].name;}
@@ -161,12 +161,29 @@ function setName(v){v=String(v||'').replace(/[<>]/g,'').trim().slice(0,14);if(v)
 $('nameIn').addEventListener('change',e=>setName(e.target.value));$('nameIn').addEventListener('blur',e=>setName(e.target.value));
 $('nameIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')e.target.blur();});
 $('nameIn2').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('nameOk').click();});
-$('nameOk').addEventListener('click',()=>{setHorseName($('hName2').value);const v=setName($('nameIn2').value);if(!v){$('nameIn2').focus();$('nameIn2').style.borderColor='#d62828';return;}EQ.audio();$('nameBox').classList.remove('on');$('menu').classList.add('on');});
+$('nameOk').addEventListener('click',()=>{setHorseName($('hName2').value);const v=setName($('nameIn2').value);if(!v){$('nameIn2').focus();$('nameIn2').style.borderColor='#d62828';return;}EQ.audio();$('nameBox').classList.remove('on');if(!LS.get('lookDone',0))openAvatar();else $('menu').classList.add('on');});
+/* ---- editor dell'avatar ---- */
+const SKINS=[0xf8dcc8,0xf0c4a4,0xd9a07a,0xc08458,0x9a6440,0x6e4428,0x4a2e1c];
+const HAIRC=[0x161616,0x3a2414,0x6a3c1c,0x9a5a2a,0xc8782a,0xe0b868,0xf4e6b8,0xa8a8a8,0xb0302a,0xe86aa6,0x4a7ad6,0x8e44ad,0x2ecc71];
+const LOOK_OPTS=[['Pelle','skin',SKINS],['Capelli','hairStyle',[['coda','Coda'],['sciolti','Lunghi sciolti'],['caschetto','Caschetto'],['chignon','Chignon'],['trecce','Trecce'],['ricci','Ricci'],['corti','Corti'],['cresta','Cresta']]],
+  ['Colore dei capelli','hair',HAIRC],['Viso','face',[['ovale','Ovale'],['tondo','Tondo'],['stretto','Stretto'],['cuore','A cuore']]],['Occhi','eyes',[['normali','Normali'],['grandi','Grandi'],['allungati','A mandorla'],['piccoli','Piccoli']]],
+  ['Colore degli occhi','eyeCol',[0x4a2e1a,0x1e140c,0x2f6fd0,0x3a9a5a,0x7f9090,0x9a6a2a,0x6aa8d8]],['Bocca','mouth',[['sorriso','Sorriso'],['sorrisone','Sorrisone'],['neutra','Seria'],['stupita','Stupita']]],
+  ['Labbra','lips',[0xc8566e,0xe8798f,0xa86a60,0x8a3a4a,0xd88a7a,0xb0303a]],['Corpo','body',[['magro','Magro'],['normale','Normale'],['robusto','Robusto']]],['Altezza','height',[['bassa','Bassa'],['media','Media'],['alta','Alta']]],
+  ['Lentiggini','freckles',[[false,'No'],[true,'Sì']]],['Occhiali','glasses',[[false,'No'],[true,'Sì']]]];
+const hex6=c=>'#'+c.toString(16).padStart(6,'0');
+function renderAvatar(){const L=P.lookCur||{};$('avOpts').innerHTML=LOOK_OPTS.map(([t,k,o])=>`<div class="avrow"><h4>${t}</h4><div class="chips">`+o.map((v,i)=>{const val=Array.isArray(v)?v[0]:v;const sel=L[k]===val;
+  return Array.isArray(v)?`<button class="chip${sel?' sel':''}" data-k="${k}" data-i="${i}">${v[1]}</button>`:`<button class="chip${sel?' sel':''}" data-k="${k}" data-i="${i}"><s style="background:${hex6(v)}"></s></button>`;}).join('')+'</div></div>').join('');}
+function setLookKey(k,v){P.look[k]=v;P.applyLook();LS.set('look',P.look);renderAvatar();}
+$('avOpts').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;EQ.audio();EQ.sfx.click();const o=LOOK_OPTS.find(x=>x[1]===b.dataset.k)[2][+b.dataset.i];setLookKey(b.dataset.k,Array.isArray(o)?o[0]:o);});
+$('avRnd').addEventListener('click',()=>{EQ.audio();EQ.sfx.ding();const L={};LOOK_OPTS.forEach(([t,k,o])=>{const v=o[Math.floor(Math.random()*o.length)];L[k]=Array.isArray(v)?v[0]:v;});if(Math.random()<.7)L.glasses=false;if(Math.random()<.5)L.freckles=false;P.look=L;P.applyLook();LS.set('look',P.look);renderAvatar();});
+$('avOk').addEventListener('click',()=>{EQ.audio();EQ.sfx.ok();LS.set('lookDone',1);LS.set('look',P.look);G.avatarEdit=false;$('avatarBox').classList.remove('on');$('menu').classList.add('on');renderMenu();});
+function openAvatar(){G.avatarEdit=true;$('menu').classList.remove('on');$('avatarBox').classList.add('on');renderAvatar();}
+$('avBtn').addEventListener('click',()=>{EQ.audio();openAvatar();});
 function setGender(g){LS.set('pgender',g);P.setGender(g);
   if(g==='m'){const o=P.outfit,pk=[0xe86aa6,0xe25d9a,0xf08cb8,0x7b3fb0,0x5b2a86],ch={};
     if(/0xf08cb8|0x5b2a86/.test(String(o.top)))ch.top='polo:0x2c3e66';if(pk.includes(o.helmet))ch.helmet=0x1b1b22;if(pk.includes(o.protector))ch.protector=0x23407f;if(pk.includes(o.gloves))ch.gloves=0x1a1a1a;
     if(Object.keys(ch).length){P.setOutfit(ch);persist();}}document.querySelectorAll('.gbtn').forEach(b=>b.classList.toggle('sel',b.dataset.g===g));$('gTog').textContent=g==='m'?'👦':'👧';}
-document.querySelectorAll('.gbtn').forEach(b=>b.addEventListener('click',()=>{EQ.audio();setGender(b.dataset.g);}));
+document.querySelectorAll('.gbtn').forEach(b=>b.addEventListener('click',()=>{EQ.audio();setGender(b.dataset.g);if(G.avatarEdit)renderAvatar();}));
 $('gTog').addEventListener('click',()=>{EQ.audio();setGender(EQ.gender()==='m'?'f':'m');renderMenu();});
 setGender(EQ.gender());
 function rebuildHorse(i){const old=horses[i];const H=EQ.buildHorse(EQ.HORSES[i]);H.i=i;H.stats=old.stats;
@@ -184,14 +201,14 @@ function toMenu(){
   G.climb=null;
   if(G.veh)leaveVeh(true);
   if(G.fall){G.fall=null;P.root.rotation.set(0,0,0);}
-  G.sit=null;G.ia=null;G.mission=null;G.swim=false;G.em=[];G.slowT=0;G.dmg={shop:0,car:0,ppl:0};
+  G.sit=null;G.ia=null;G.mission=null;G.swim=false;G.em=[];G.balk=null;if(G.vet){G.vet=null;}G.slowT=0;G.dmg={shop:0,car:0,ppl:0};
   releaseGuest();
   cleanupTrip();endCourse(true);closeAct(true);
   G.state='menu';G.cur=null;G.leading=false;G.didRide=false;
   hud(false);setActions([]);panel(null);hint(null);
   ['pause','results','trip','course'].forEach(k=>$(k).classList.remove('on'));
   $('nameIn').value=LS.get('pname','')||'';
-  if(!(LS.get('pname','')||'').trim()){$('nameBox').classList.add('on');}else $('menu').classList.add('on');
+  if(!(LS.get('pname','')||'').trim()){$('nameBox').classList.add('on');}else if(!LS.get('lookDone',0))openAvatar();else $('menu').classList.add('on');
   menuPose();renderMenu();
 }
 $('horses').addEventListener('click',e=>{const b=e.target.closest('.hz');if(!b)return;EQ.audio();G.sel=+b.dataset.i;save.sel=G.sel;persist();menuPose();renderMenu();EQ.sfx.neigh();});
@@ -227,6 +244,7 @@ function startYard(){
   });
 }
 function quickRide(next,text){
+  {const H=horses[G.sel];if(H.stats.hurt){msg('🤕 '+H.def.name+' è infortunato!<small>scegli un altro cavallo, oppure vai al maneggio e chiama il veterinario dal box</small>',4);EQ.sfx.wrong();return;}}
   $('menu').classList.remove('on');
   fade(text||(EQ.pname()+' si prepara…'),()=>{
     horses.forEach(placeInBox);ensureSafe();
@@ -463,6 +481,7 @@ function mountBlock(){const H=G.cur;
   if(!(H.tack.pad&&H.tack.saddle&&H.tack.girth))return'Prima sella il cavallo<small>legalo alla posta: sottosella, sella e sottopancia</small>';
   if(!H.tack.bridle)return'Manca la briglia!<small>mettila alla posta</small>';
   if(H.stats.energy<8)return H.def.name+' è stanco<small>fallo riposare nel box</small>';
+  if(H.stats.hurt)return H.def.name+' è infortunato 🤕<small>chiama il veterinario</small>';
   return null;}
 function yardActions(){
   const A=[], H=G.cur;
@@ -473,6 +492,7 @@ function yardActions(){
     if(h.where==='box'){
       A.push({id:'feed'+i,icon:'🥕',label:'Dai da mangiare',fn:()=>startFeed(i)});
       A.push({id:'pet'+i,icon:'💛',label:'Accarezza '+h.def.name,fn:()=>startPet({head:h.head,H:h,name:h.def.name})});
+      if(h.stats.hurt&&!G.vet)A.push({id:'vetb'+i,icon:'📞',label:'Chiama il veterinario per '+h.def.name,fn:()=>callVet(h)});
       if(!G.leading&&G.state==='foot')A.push({id:'out'+i,icon:'🐴',label:'Porta fuori '+h.def.name,fn:()=>takeOut(i)});
     } else if(G.leading&&H===h)A.push({id:'in'+i,icon:'🏠',label:'Rimetti nel box',fn:putBack});
   });
@@ -525,8 +545,11 @@ function fallOff(){
   let tx=R.x+lx*1.7+fx*1.2,tz=R.z+lz*1.7+fz*1.2;const q={x:tx,z:tz};EQ.collide(q,.4,W().colliders);tx=q.x;tz=q.z;
   if(G.course)G.fallCtx={mode:G.course.mode,A:G.course.A};
   G.fall={t:0,sx:tv.x,sy:tv.y,sz:tv.z,tx,tz,h:R.h,course:G.course?G.course.l:null};
+  if(H.stats&&!H.guest){const air=!R.grounded||R.y>.25,pts=1+R.sp/5+(air?1.2:0),st=H.stats;st.inj=(st.inj||0)+pts;
+    if(!st.hurt&&(st.inj>=6||(R.sp>11&&air&&Math.random()<.35))){st.hurt=1;setTimeout(()=>{msg('🤕 '+H.def.name+' si è fatto male a una zampa!<small>non si può montare: chiama il veterinario 📞</small>',4.5);EQ.sfx.neigh();},3600);}
+    else if(!st.hurt&&st.inj>=3)setTimeout(()=>msg('⚠️ '+H.def.name+' zoppica un po\'<small>attent'+EQ.A()+': un\'altra caduta e si fa male</small>',3.2),3600);persist();}
   H.reins.visible=false;H.where='wait';H.x=R.x;H.z=R.z;H.h=R.h;H.sp=0;
-  R.sp=0;R.vy=0;R.y=0;R.grounded=true;G.grazeT=0;
+  R.sp=0;R.vy=0;R.y=0;R.grounded=true;G.grazeT=0;G.balk=null;
   if(G.course){G.course.state='done';}
   G.state='fall';setActions([]);setTouchMode('foot');stat(H,'happy',-5);
   EQ.sfx.land();EQ.sfx.bump();setTimeout(()=>EQ.sfx.neigh(),350);
@@ -566,6 +589,7 @@ function care(kind){const H=G.cur;H.head.getWorldPosition(tv);
   msg({graze:'🌿 '+H.def.name+' bruca l\'erba',feed:'🥕 Gnam gnam!',drink:'💧 Che sete aveva!',rest:'😴 '+H.def.name+' si riposa…',brush:'🪮 Una bella spazzolata'}[kind],2);}
 function careActions(A){const H=G.cur;if(!H||G.state!=='foot'||H.where==='box'||H.where==='ride'||G.swim)return;
   if(Math.hypot(H.x-F.x,H.z-F.z)>4)return;const s=H.stats;
+  if(s.hurt&&!G.vet)A.push({id:'vet',icon:'📞',label:'Chiama il veterinario',fn:()=>callVet(H)});
   if(H.where==='wait'||H.where==='garden'){A.push({id:'rope',icon:'🪢',label:'Prendi '+H.def.name,fn:takeRope});A.push({id:'mountw',icon:'🏇',label:'Monta',fn:startMount,dis:mountBlock()});}
   if(H.guest)A.push({id:'letgo',icon:'🌿',label:(H.guest.rider?'Restituisci a '+H.guest.owner:'Lascia libero '+H.def.name),fn:letGo});
   if(G.leading)A.push({id:'wait',icon:'🌿',label:'Lascialo qui',fn:()=>{waitHere();msg(H.def.name+' ti aspetta qui',1.6);}});
@@ -735,7 +759,7 @@ function startMount(){
 }
 function mountNow(){const H=G.cur;H.where='ride';G.state='ride';G.leading=false;attachRider(H);R.x=H.x;R.z=H.z;R.h=H.h;R.sp=0;R.y=0;R.vy=0;R.grounded=true;G.didRide=true;setTouchMode('ride');snapCam();}
 function applyRideDirt(H){const dirt=Math.round(G.rideDirt||0);if(dirt>0){H.addDirt(Math.min(20,dirt));stat(H,'clean',-Math.min(80,dirt*4));}G.rideDirt=0;}
-function dismount(){
+function dismount(){G.balk=null;
   const H=G.cur;
   detachRider();H.where='lead';G.leading=true;H.reins.visible=false;applyRideDirt(H);H.setTack({halter:!H.tack.bridle});
   const lx=Math.cos(R.h),lz=-Math.sin(R.h);
@@ -756,7 +780,8 @@ horses.forEach(H=>H.onStep=stepFor(H));
 function rideUpdate(dt){
   const H=G.cur, w=W();
   if(G.grazeT>0)G.grazeT-=dt;
-  let inp=(G.busy||G.mount||G.lock>0||G.grazeT>0||G.state!=='ride')?{x:0,y:0}:EQ.readInput();
+  balkTick(dt,H);
+  let inp=(G.busy||G.mount||G.lock>0||G.grazeT>0||G.balk||G.state!=='ride')?{x:0,y:0}:EQ.readInput();
   if(G.lock>0)G.lock-=dt;
   if(G.course&&G.course.state==='count')inp={x:0,y:0};
   const st0=H.stats;const maxSp=(H.def.pony?.8:1)*(G.slowT>0?.18:1)*MAXSP*(.38+.62*U.clamp(st0.energy/35,0,1))*(st0.hunger<15?.8:1)*((st0.thirst==null?80:st0.thirst)<15?.8:1);
@@ -804,13 +829,14 @@ function rideUpdate(dt){
   if(depth>0&&R.y<.3){sink=Math.min(.12,depth*.15);if(R.sp>9)R.sp-=dt*4;EQ.loop('wade',Math.min(.25,R.sp*.03),1100,.6);}else EQ.loop('wade',0);
   H.x=R.x;H.z=R.z;H.h=R.h;
   H.root.position.set(R.x,gy+R.y,R.z);H.root.rotation.y=R.h;
-  H.animate(dt,{speed:R.sp,air:!R.grounded,vy:R.vy,turn:R.turn,slope,sink,eat:G.grazeT>0?1:0,graze:1});
+  H.animate(dt,{speed:R.sp,air:!R.grounded,vy:R.vy,turn:R.turn,slope,sink,eat:(G.grazeT>0||(G.balk&&G.balk.kind==='graze'&&R.sp<.5))?1:0,graze:1});
   // Giorgia in sella
   if(G.mount){G.mount.t+=dt/G.mount.dur;const t=Math.min(1,G.mount.t),e=t*t*(3-2*t);
     P.root.position.copy(G.mount.from).lerp(tv.set(0,-.9/(H.root.scale.x||1),0),e);P.root.position.y+=Math.sin(e*Math.PI)*.45;
     if(t>=1){G.mount=null;P.root.position.set(0,-.9/(H.root.scale.x||1),0);msg('In sella!<small>trascina in su per partire</small>',2);}}
   const gi=R.sp<2.6?0:R.sp<7.4?1:2;
   P.pose(dt,'ride',{lean:[.08,.2,.4][gi]+(R.grounded?0:.35),jump:R.grounded?0:1,bob:gi===1&&R.grounded?Math.max(0,Math.sin(H.anim.phase*2+.5))*.06:0,speed:R.sp,snap:false});
+  if(G.whipT>0){G.whipT-=dt;const k=Math.sin(Math.max(0,1-G.whipT/.45)*Math.PI);P.arms[1].sh.rotation.x=-.6-k*1.6;P.arms[1].sh.rotation.z=-.3-k*.4;P.whip.visible=true;if(G.whipT<=0)P.whip.visible=!!P.outfit.whip;}
   // statistiche
   stat(H,'energy',R.sp<2.6?dt*.2:-dt*R.sp*.016);stat(H,'hunger',-dt*.05);if(H.stats.thirst!=null)stat(H,'thirst',-dt*(.06+R.sp*.008));stat(H,'happy',dt*.04);
   needsCheck(dt);
@@ -825,7 +851,8 @@ function rideUpdate(dt){
   $('gaitTx').textContent=R.grounded?gname:'Salto! 🐴';$('spd').style.width=(R.sp/MAXSP*100)+'%';
   const por=EQ.portrait;
   followCam(R.x,gy+R.y*.5,R.z,R.h,(por?8.4:7)+R.sp*.08,por?3.8:3.1,4.5,1.5,dt,7);
-  if(!G.busy){const A=[];
+  if(!G.busy&&G.balk){const A=[{id:'whip',icon:'🏇',label:'Usa il frustino',fn:useWhip}];if(G.balk.kind==='graze')A.push({id:'reins',icon:'🪢',label:'Tira su la testa',fn:pullReins});setActions(A);}
+  else if(!G.busy){const A=[];
     if(G.course&&R.sp<1&&R.grounded)A.push({id:'quitc',icon:'⬇️',label:'Scendi (esci dal percorso)',fn:()=>{endCourse(true);msg('Percorso interrotto',1.4);dismount();}});
     if(!G.course){
       if(R.sp<2)A.push({id:'down',icon:'⬇️',label:'Scendi',fn:dismount});
@@ -839,6 +866,17 @@ function rideUpdate(dt){
     navAction(A);socialActions(A,true);
     setActions(A);}
 }
+/* ---- cavallo che si impunta o si ferma a mangiare l'erba ---- */
+G.balkT=rnd(35,70);
+function balkTick(dt,H){if(G.balk){if(G.balk.kind==='graze'&&R.sp<.5){G.balk.eat=(G.balk.eat||0)+dt;if(G.balk.eat>2){G.balk.eat=0;stat(H,'hunger',3);EQ.sfx.munch();}}R.sp=Math.max(0,R.sp-dt*7);return;}
+  if(G.state!=='ride'||W().name==='show'||(G.course&&G.course.mode==='race')||G.slowT>0||!R.grounded||R.sp<1.5||G.mount)return;
+  G.balkT-=dt;if(G.balkT>0)return;G.balkT=rnd(40,90);
+  const graze=grazeAt(R.x,R.z)&&Math.random()<.55;G.balk={kind:graze?'graze':'stop',need:graze?2:1+Math.floor(Math.random()*3)};EQ.sfx.snort();
+  msg(graze?'🌿 '+H.def.name+' si è fermato a mangiare l\'erba!<small>tira su la testa con le redini o usa il frustino</small>':'🐴 '+H.def.name+' si è impuntato e non vuole andare avanti!<small>usa il frustino per farlo ripartire</small>',3.2);}
+function balkGo(){const H=G.cur;if(!G.balk||G.state!=='ride'||!H){G.balk=null;return;}G.balk=null;R.sp=4;EQ.sfx.neigh();msg('🏇 '+H.def.name+' riparte!',1.4);}
+function useWhip(){if(!G.balk)return;G.whipT=.45;EQ.sfx.knock();const H=G.cur;
+  G.balk.need-=G.balk.kind==='graze'?2:1;if(G.balk.need<=0)setTimeout(balkGo,350);else{EQ.sfx.snort();msg('😤 '+H.def.name+' non ci pensa proprio… ancora!',1.4);}}
+function pullReins(){if(!G.balk)return;G.balk.need--;EQ.sfx.buckle();const H=G.cur;if(G.balk.need<=0)setTimeout(balkGo,300);else msg('🪢 '+H.def.name+' alza la testa… tira ancora!',1.4);}
 EQ.onRightTap=()=>{if(G.state==='ride'){EQ.input.jumpQ=.18;const j=$('jumpBtn');j.classList.add('press');setTimeout(()=>j.classList.remove('press'),120);}};
 
 /* ---------- ostacoli: attraversamento ---------- */
@@ -1036,11 +1074,26 @@ function emUpdate(dt){
     v.t+=dt;const blink=Math.floor(v.t*6)%2;v.lights.forEach((m,i)=>m.material.emissiveIntensity=(i%2===blink)?3:0);
     v.sirT-=dt;if(v.sirT<=0&&v.state!=='done'){v.sirT=3.6;EQ.sfx.siren();}
     const pp=(G.state==='ride'||G.state==='drive')?{x:R.x,z:R.z}:{x:F.x,z:F.z};
+    if(v.kind==='pol'&&v.state==='drive'&&!v.chased&&Math.hypot(pp.x-v.g.position.x,pp.z-v.g.position.z)<12){v.chased=true;v.state='chase';v.ct=30;v.cs=4;v.warn=30;msg('🚓 La polizia ti insegue!<small>scappa per 30 secondi e niente multa</small>',3);}
     if(v.state==='drive'||v.state==='leave'){const tgt=v.state==='drive'?v.rt.to:v.rt.out;const g=v.g;const dx=tgt.x-g.position.x,dz=tgt.z-g.position.z,d=Math.hypot(dx,dz);
       let sp=Math.min(14,d*1.2+2);const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y),qx=pp.x-g.position.x,qz=pp.z-g.position.z,ah=qx*fx+qz*fz;if(ah>0&&ah<7&&Math.abs(qx*fz-qz*fx)<2.6)sp=0;
       g.position.x+=dx/d*sp*dt;g.position.z+=dz/d*sp*dt;v.cols[0].x=g.position.x+fx*1.2;v.cols[0].z=g.position.z+fz*1.2;v.cols[1].x=g.position.x-fx*1.2;v.cols[1].z=g.position.z-fz*1.2;
-      if(d<.5){if(v.state==='leave'){w.group.remove(g);v.crew.forEach(n=>w.group.remove(n.root));v.cols.forEach(c=>c.off=true);return false;}v.state='park';v.t=0;
+      if(d<.5){if(v.state==='leave'){w.group.remove(g);v.crew.forEach(n=>w.group.remove(n.root));v.cols.forEach(c=>c.off=true);return false;}
+        if(v.kind==='pol'&&!v.chased){v.chased=true;v.state='chase';v.ct=30;v.cs=6;v.warn=30;msg('🚓 La polizia ti insegue!<small>scappa per 30 secondi e niente multa</small>',3);return true;}
+        v.state='park';v.t=0;
         v.crew.forEach((n,i)=>{n.root.visible=true;const sd=i?-1:1;n.root.position.set(g.position.x+Math.cos(v.rt.h)*1.4*sd,.14,g.position.z-Math.sin(v.rt.h)*1.4*sd);n.home=n.root.position.clone();});}}
+    else if(v.state==='chase'||v.state==='flee'){const g=v.g,dx=pp.x-g.position.x,dz=pp.z-g.position.z,d=Math.hypot(dx,dz);
+      let want=Math.atan2(dx,dz);if(v.state==='flee')want+=Math.PI;g.rotation.y+=U.wrapA(want-g.rotation.y)*Math.min(1,dt*2.2);
+      v.cs=Math.min(v.state==='flee'?14:12.5,v.cs+6*dt);const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y);
+      const p={x:g.position.x+fx*v.cs*dt,z:g.position.z+fz*v.cs*dt};v.cols.forEach(c=>c.off=true);if(EQ.collide(p,1.1,w.colliders))v.cs*=.6;v.cols.forEach(c=>c.off=v.state==='flee');
+      g.position.x=p.x;g.position.z=p.z;g.position.y=w.height(p.x,p.z);v.cols[0].x=p.x+fx*1.2;v.cols[0].z=p.z+fz*1.2;v.cols[1].x=p.x-fx*1.2;v.cols[1].z=p.z-fz*1.2;
+      if(v.state==='flee'){if(v.t>5){w.group.remove(g);v.crew.forEach(n=>w.group.remove(n.root));v.cols.forEach(c=>c.off=true);return false;}return true;}
+      v.ct-=dt;const sec=Math.ceil(v.ct);if(sec<v.warn&&[20,10,5].includes(sec)){v.warn=sec;msg('🚓 Ancora '+sec+' secondi!',1.2);}
+      if(d<3.4){v.state='park';v.t=0;R.sp=Math.min(R.sp,1);F.sp=0;if(G.veh)G.veh.sp=0;G.lock=1.2;v.arrived=T;onArrive(v);
+        v.rt.out={x:g.position.x+fx*80,z:g.position.z+fz*80};
+        v.crew.forEach((n,i)=>{n.root.visible=true;const sd=i?-1:1;n.root.position.set(g.position.x+Math.cos(g.rotation.y)*1.4*sd,.14,g.position.z-Math.sin(g.rotation.y)*1.4*sd);n.home=n.root.position.clone();});}
+      else if(v.ct<=0){v.state='flee';v.t=0;v.sirT=99;G.dmg.shop=0;G.dmg.car=0;EQ.sfx.ding();msg('😅 La polizia ti ha pers'+EQ.A()+' di vista!<small>niente multa questa volta</small>',3.2);}
+      return true;}
     else if(v.state==='park'){
       const goal=v.kind==='pol'?pp:{x:v.victim.kn.x,z:v.victim.kn.z};
       v.crew.forEach((n,i)=>{const tx=goal.x+(i?.9:-.9)*(v.kind==='amb'?1:0)+(v.kind==='pol'?-1.6:0),tz=goal.z+(v.kind==='amb'?.4:0);const q=n.root.position,dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz);
@@ -1051,9 +1104,28 @@ function emUpdate(dt){
       if(all){v.crew.forEach(n=>n.root.visible=false);v.state='leave';v.sirT=99;}}
     return true;});
 }
+/* ---- veterinario ---- */
+const VET_NAMES=[['Dott.ssa Bianchi',true],['Dott. Ferri',false],['Dott.ssa Conti',true]];
+function vetSpot(H){if(H.where==='box'&&G.world===yard){const b=Y.boxes[H.i];return {x:b.front.x,z:b.front.z};}H.root.getWorldPosition(tv);const lx=Math.cos(H.h||0),lz=-Math.sin(H.h||0);return {x:tv.x+lx*1.1,z:tv.z+lz*1.1};}
+function callVet(H){if(G.vet)return;const w=W();const [nm,fem]=EQ.pick(VET_NAMES);const n=EQ.buildNPC({fem,top:0xf6f6f6,pants:0x2a7ab0,sleeves:'long',shoes:0xffffff,glasses:true});
+  const lab=EQ.nameSprite('🩺 '+nm);lab.position.y=2.1;n.root.add(lab);w.group.add(n.root);
+  const tg=vetSpot(H);const a=Math.random()*TAU;let sx=tg.x+Math.cos(a)*14,sz=tg.z+Math.sin(a)*14;const q={x:sx,z:sz};EQ.collide(q,.4,w.colliders);sx=q.x;sz=q.z;n.root.position.set(sx,w.height(sx,sz),sz);
+  G.vet={n,H,nm,state:'come',t:0,world:w};EQ.sfx.beep(true);msg('📞 Hai chiamato '+nm+'!<small>il veterinario sta arrivando…</small>',3);}
+function vetUpdate(dt){const v=G.vet;if(!v)return;const w=W();if(v.world!==w){G.vet=null;return;}v.t+=dt;const n=v.n,q=n.root.position,H=v.H;
+  if(v.state==='come'){const tg=vetSpot(H);const dx=tg.x-q.x,dz=tg.z-q.z,d=Math.hypot(dx,dz);
+    if(d>.35&&v.t<25){const sp=Math.min(2.4,d*2);q.x+=dx/d*sp*dt;q.z+=dz/d*sp*dt;q.y=w.height(q.x,q.z);n.root.rotation.y=Math.atan2(dx,dz);n.pose(dt,'walk',{speed:sp});}
+    else{q.set(tg.x,w.height(tg.x,tg.z),tg.z);v.state='cure';v.t=0;msg('🩺 '+v.nm+' visita '+H.def.name+'…',2.4);}}
+  else if(v.state==='cure'){H.root.getWorldPosition(tv);n.root.rotation.y=Math.atan2(tv.x-q.x,tv.z-q.z);n.pose(dt,'crouch',{});
+    if(Math.random()<dt*3)FX.spark.emit(tv.x+rnd(-.5,.5),.5,tv.z+rnd(-.5,.5),0,.6,0,1);
+    if(v.t>2.6&&!v.m2){v.m2=1;msg('💉 Medicazione e fasce alle zampe…',2.4);EQ.sfx.zip();}
+    if(v.t>5.5){H.stats.hurt=0;H.stats.inj=0;stat(H,'happy',10);if(H.where!=='box')H.setTack({wraps:true});persist();EQ.sfx.neigh();EQ.sfx.ding();
+      for(let i=0;i<10;i++)FX.heart.emit(tv.x,tv.y+1.2,tv.z,rnd(-.5,.5),rnd(.8,1.5),rnd(-.5,.5),1.3);
+      msg('✅ '+H.def.name+' è guarito!<small>'+v.nm+': visita 60 € · ora si può di nuovo montare</small>',4);v.state='leave';v.t=0;}}
+  else{const a=n.root.rotation.y+Math.PI;if(!v.turn){v.turn=1;n.root.rotation.y=a;}const fx=Math.sin(n.root.rotation.y),fz=Math.cos(n.root.rotation.y);q.x+=fx*2.2*dt;q.z+=fz*2.2*dt;q.y=w.height(q.x,q.z);n.pose(dt,'walk',{speed:2.2});
+    if(v.t>6){w.group.remove(n.root);G.vet=null;}}}
 function onArrive(v){
   if(v.kind==='pol'){const fine=(G.dmg.shop*80+G.dmg.car*50);EQ.sfx.whistle();
-    msg('👮 Polizia: Alt!<small>multa di '+fine+' € per i danni. Il cavallo va al passo per un po\'</small>',4.5);
+    msg('👮 Polizia: Alt, ti abbiamo pres'+EQ.A()+'!<small>multa di '+fine+' € per i danni. Il cavallo va al passo per un po\'</small>',4.5);
     G.slowT=30;G.dmg.shop=0;G.dmg.car=0;if(G.stars>0){G.stars--;LS.set('stars',G.stars);}
     if(G.state==='ride'){R.sp=0;}}
   else EQ.sfx.whistle();
@@ -1473,7 +1545,7 @@ function updateHud(dt){
     $('tasks').innerHTML=L.map(t=>`<div class="${t[2]?'ok':''}">${t[2]?'✅':'⬜'} ${t[0]} ${t[1]}</div>`).join('')+(G.cur?`<div style="margin-top:4px;color:#ffe08a">${G.cur.def.name}: 🌾${G.cur.stats.hunger|0} 🫧${G.cur.stats.clean|0} ⚡${G.cur.stats.energy|0}</div>`:'');}
 }
 function needsLine(){const H=G.cur;if(!H||!H.stats||H.where==='box')return'';const s=H.stats,c=v=>v<25?'#ff8a8a':'#e8f5d0';const th=s.thirst==null?80:s.thirst;
-  return `<br><span style="font-size:12.5px">${H.def.name}: <b style="color:${c(s.energy)}">⚡${s.energy|0}</b> <b style="color:${c(s.hunger)}">🌾${s.hunger|0}</b> <b style="color:${c(th)}">💧${th|0}</b> <b style="color:${c(s.clean)}">🫧${s.clean|0}</b></span>`;}
+  return `<br><span style="font-size:12.5px">${H.def.name}: <b style="color:${c(s.energy)}">⚡${s.energy|0}</b> <b style="color:${c(s.hunger)}">🌾${s.hunger|0}</b> <b style="color:${c(th)}">💧${th|0}</b> <b style="color:${c(s.clean)}">🫧${s.clean|0}</b>${s.hurt?' <b style="color:#ff8a8a">🤕 infortunato</b>':''}</span>`;}
 function dirTarget(){
   if(G.navTo&&(G.state==='drive'||G.state==='ride')){const p=(W().portals||[]).find(p=>p.to===G.navTo);if(p)return p;}
   if(G.mission&&W().name==='city')return G.mission;
@@ -1545,10 +1617,13 @@ function frame(now){
     G.saveT=(G.saveT||0)+dt;if(G.saveT>10){G.saveT=0;persist();}
     let ppos=null;
     if(G.state==='menu'){
-      const H=horses[G.sel];P.root.position.set(F.x,0,F.z);P.root.rotation.y=F.h;P.pose(dt,Math.sin(T*.5)>.6?'wave':'stand',{});
+      const H=horses[G.sel];P.root.position.set(F.x,0,F.z);P.root.rotation.y=F.h;
+      if(G.avatarEdit){const hx=Y.posta.horse.x,hz=Y.posta.horse.z;let fx=F.x-hx,fz=F.z-hz;const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;const fh=Math.atan2(fx,fz);P.root.rotation.y=fh+Math.sin(T*.6)*.6;P.pose(dt,Math.sin(T*.4)>.85?'wave':'stand',{});const por=EQ.portrait,d=por?3.4:2.6;
+        camGo(F.x+fx*d,1.3,F.z+fz*d,F.x,por?.4:.6,F.z,dt,4);}
+      else{P.pose(dt,Math.sin(T*.5)>.6?'wave':'stand',{});
       const por=EQ.portrait,a=T*.1+3.6,r=por?8.2:6.4;
       const cx=Y.posta.horse.x+.6,cz=Y.posta.horse.z;
-      camGo(cx+Math.cos(a)*r,por?2.6:2.0,cz+Math.sin(a)*r,cx,por?-.6:1.2,cz,dt,3,por?0:r*.34);
+      camGo(cx+Math.cos(a)*r,por?2.6:2.0,cz+Math.sin(a)*r,cx,por?-.6:1.2,cz,dt,3,por?0:r*.34);}
       ppos=P.root.position;
     } else if(G.state==='foot'){footUpdate(dt);ppos=P.root.position;missionCheck(F.x,F.z);if(G.cur&&G.cur.where!=='box'&&Math.hypot(G.cur.x-F.x,G.cur.z-F.z)<12)horseVoice(dt,G.cur,G.cur.sp||0,false);}
     else if(G.state==='ride'){rideUpdate(dt);ppos=G.cur.root.position;missionCheck(R.x,R.z);}
@@ -1558,7 +1633,7 @@ function frame(now){
     else if(G.state==='results'||G.state==='modal'){if(G.cur&&G.cur.where==='ride'){const inpSave=G.lock;G.lock=1;rideUpdate(dt);G.lock=inpSave;}ppos=G.cur?G.cur.root.position:P.root.position;}
     else ppos=G.cur&&G.cur.where==='ride'?G.cur.root.position:P.root.position;
     if(G.state!=='paused'){
-      idleHorses(dt);updateFallen(dt);emUpdate(dt);glassFX.update(dt,-9);if(G.slowT>0){G.slowT-=dt;if(G.slowT<=0)msg('Ora puoi tornare a galoppare 🐎',1.8);}if(G.state!=='menu')ambient(dt);
+      idleHorses(dt);updateFallen(dt);emUpdate(dt);vetUpdate(dt);glassFX.update(dt,-9);if(G.slowT>0){G.slowT-=dt;if(G.slowT<=0)msg('Ora puoi tornare a galoppare 🐎',1.8);}if(G.state!=='menu')ambient(dt);
       G.standers.forEach(n=>{if(n.root.parent){const p=(G.state==='ride'||G.state==='drive')?{x:R.x,z:R.z}:{x:F.x,z:F.z};const q=n.root.position;n.root.rotation.y+=U.wrapA(Math.atan2(p.x-q.x,p.z-q.z)-n.root.rotation.y)*Math.min(1,dt*2);n.pose(dt,Math.sin(T*.6)>.8?'wave':'stand',{});}});
       W().update(dt,T,ppos?{x:ppos.x,z:ppos.z}:null);
       for(const k in FX)FX[k].update(dt,k==='dust'?.4:k==='heart'?1:-9);
@@ -1586,5 +1661,5 @@ document.addEventListener('fullscreenchange',()=>{document.querySelectorAll('.fs
 /* avvio */
 toMenu();
 requestAnimationFrame(t=>{last=t;$('loading').style.display='none';frame(t);});
-window.__EQG={G,R,F,horses,P,travel,startYard,goTrip,startCourse,quickRide,yardActions,openPosta,startDress,startFeed,goHome,toMenu,actList:()=>actList};
+window.__EQG={callEmergency,fallOff,callVet,useWhip,pullReins,openAvatar,G,R,F,horses,P,travel,startYard,goTrip,startCourse,quickRide,yardActions,openPosta,startDress,startFeed,goHome,toMenu,actList:()=>actList};
 })();

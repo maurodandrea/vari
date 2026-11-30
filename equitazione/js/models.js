@@ -349,7 +349,7 @@ EQ.OUTFIT_OPTS={
   whip:{label:'Frustino',icon:'🪄',opts:[[false,'No'],[true,'Sì']]},
 };
 EQ.buildGiorgia=function(){
-  const cheeks=[];
+  const cheeks=[],eyes=[];
   const P={};
   const root=new THREE.Group();
   const skin=mat(0xd9a07a,.7), hair=mat(0x6a3c1c,.55), eyeW=mat(0xf4f4f4,.25), iris=mat(0x4a2e1a,.1), lip=mat(0xc8566e,.5), brow=mat(0x4a2a14,.7);
@@ -384,13 +384,19 @@ EQ.buildGiorgia=function(){
   mesh(G.sph(.045,12,10),skin,0,-.07,.045,head).scale.set(1.25,.8,1);
   for(const s of [1,-1]){
     const e=mesh(G.sph(.021,12,10),eyeW,s*.037,.012,.088,head); e.scale.set(1,1,.6);
-    mesh(G.sph(.0125,10,8),iris,s*.037,.012,.1,head);
-    const b=mesh(G.box(.036,.007,.01),brow,s*.04,.048,.097,head); b.rotation.z=s*.12;
+    const ir=mesh(G.sph(.0125,10,8),iris,s*.037,.012,.1,head);
+    const b=mesh(G.box(.036,.007,.01),brow,s*.04,.048,.097,head); b.rotation.z=s*.12;eyes.push({e,ir,b,s});
     mesh(G.sph(.02,10,8),skin,s*.1,-.005,0,head).scale.set(.5,1,.8);
     const ch=mesh(G.sph(.022,10,8),mat(0xf29a9a,.7),s*.06,-.03,.085,head); ch.scale.set(1,.7,.4);cheeks.push(ch);
   }
   mesh(G.sph(.016,10,8),skin,0,-.012,.11,head);
   const mo=mesh(G.tor(.018,.0045,6,12,Math.PI),lip,0,-.048,.094,head); mo.rotation.z=Math.PI;
+  // bocche alternative
+  const mBig=new THREE.Group();head.add(mBig);{const t=mesh(new THREE.SphereGeometry(.026,14,8,0,TAU,Math.PI/2,Math.PI/2),mat(0xffffff,.3),0,-.044,.092,mBig);t.scale.set(1,.7,.45);const l=mesh(G.tor(.026,.005,6,14,Math.PI),lip,0,-.044,.096,mBig);l.rotation.z=Math.PI;}
+  const mNeu=mesh(G.box(.03,.006,.008),lip,0,-.05,.098,head);
+  const mOpen=new THREE.Group();head.add(mOpen);{const o=mesh(G.sph(.012,10,8),mat(0x5a1a22,.6),0,-.05,.097,mOpen);o.scale.set(1,1.25,.5);const l=mesh(G.tor(.013,.004,6,14),lip,0,-.05,.099,mOpen);l.scale.set(1,1.25,1);}
+  const freck=new THREE.Group();head.add(freck);for(const s of[1,-1])for(let i=0;i<4;i++)mesh(G.sph(.0035,5,4),mat(0x9a5a3a,.8),s*(.045+(i%2)*.014),-.012-(i>1?.01:0),.096,freck);
+  const glasses=new THREE.Group();head.add(glasses);for(const s of[1,-1]){const g=mesh(G.tor(.022,.0035,6,14),mat(0x222222,.3),s*.038,.012,.106,glasses);}mesh(G.box(.02,.004,.004),mat(0x222222,.3),0,.014,.108,glasses);
   // capelli
   const hb=mesh(new THREE.SphereGeometry(.108,20,14,Math.PI,Math.PI),hair,0,.012,-.008,head); hb.scale.set(1.04,1.14,1.1);
   const ht=mesh(new THREE.SphereGeometry(.108,20,10,0,TAU,0,1.05),hair,0,.018,0,head); ht.scale.set(1.04,1.12,1.1);
@@ -398,6 +404,14 @@ EQ.buildGiorgia=function(){
   const pony=new THREE.Group(); pony.position.set(0,.03,-.11); head.add(pony);
   mesh(G.tor(.028,.012,6,12),mat(0xe25d9a,.5),0,0,0,pony).rotation.x=Math.PI/2;
   mesh(loft([[0,.01,0,.035],[0,-.08,-.04,.045],[0,-.2,-.05,.04],[0,-.32,-.03,.015]],12,3),hair,0,0,0,pony);
+  // acconciature extra
+  const HS={};
+  HS.sciolti=new THREE.Group();head.add(HS.sciolti);{const m=mesh(loft([[0,.06,-.06,.1,.03,.09],[0,-.05,-.085,.11,.03,.06],[0,-.2,-.07,.1,.028,.05],[0,-.3,-.06,.085,.02,.04]],14,3),hair,0,0,0,HS.sciolti);for(const s of[1,-1]){const sd=mesh(loft([[0,.05,0,.025],[0,-.06,0,.028],[0,-.17,.0,.02]],10,2),hair,s*.098,0,.01,HS.sciolti);}}
+  HS.chignon=new THREE.Group();head.add(HS.chignon);{mesh(G.sph(.05,12,10),hair,0,.02,-.12,HS.chignon);mesh(G.tor(.035,.008,6,12),mat(0xe25d9a,.5),0,.02,-.1,HS.chignon);}
+  HS.trecce=new THREE.Group();head.add(HS.trecce);for(const s of[1,-1]){for(let i=0;i<6;i++){const b=mesh(G.sph(.022-i*.0015,8,6),hair,s*.085,-.04-i*.035,-.05+i*.004,HS.trecce);b.scale.set(1,1.3,1);}mesh(G.sph(.012,6,5),mat(0xe25d9a,.5),s*.085,-.26,-.03,HS.trecce);}
+  HS.ricci=new THREE.Group();head.add(HS.ricci);for(let i=0;i<34;i++){const a=i*2.39996,y=-.06+(i/34)*.17,rr=.105;const x=Math.cos(a)*rr,z=Math.sin(a)*rr*1.05-.012;if(z>.06&&y<.06)continue;mesh(G.sph(.032,8,6),hair,x,y,z,HS.ricci);}
+  HS.caschetto=new THREE.Group();head.add(HS.caschetto);{const m=mesh(new THREE.SphereGeometry(.118,20,12,Math.PI*.62,Math.PI*1.76,.2,1.75),hair,0,.0,-.005,HS.caschetto);m.scale.set(1.04,1.1,1.08);}
+  HS.cresta=new THREE.Group();head.add(HS.cresta);for(let i=0;i<5;i++)mesh(G.cone(.02,.06,6),hair,0,.115-Math.abs(i-1.5)*.004,.06-i*.04,HS.cresta).rotation.x=-.3+i*.15;
   // casco
   const helmet=new THREE.Group(); head.add(helmet);
   const dome=mesh(new THREE.SphereGeometry(.128,24,14,0,TAU,0,Math.PI*.54),M.helmet,0,.03,-.008,helmet); dome.scale.set(1,1.02,1.1);
@@ -443,9 +457,21 @@ EQ.buildGiorgia=function(){
     whip.visible=!!f.whip;
   };
   P.setOutfit({});
-  P.setGender=function(g){P.gender=g;const m=g==='m';pony.visible=!m;cheeks.forEach(c=>c.visible=!m);
-    hb.scale.set(1.04,m?.92:1.14,m?1.02:1.1);hb.position.y=m?.03:.012;mo.material=mat(m?0xa86a60:0xc8566e,.5);};
-  P.setGender('f');
+  P.look={};
+  P.applyLook=function(){const m=P.gender==='m',L=Object.assign({skin:0xd9a07a,hair:0x6a3c1c,hairStyle:m?'corti':'coda',eyes:'normali',eyeCol:0x4a2e1a,face:'ovale',mouth:'sorriso',lips:m?0xa86a60:0xc8566e,body:'normale',height:'media',freckles:false,glasses:false},P.look);
+    skin.color.copy(C(L.skin));hair.color.copy(C(L.hair));brow.color.copy(C(L.hair)).multiplyScalar(.6);iris.color.copy(C(L.eyeCol));lip.color.copy(C(L.lips));
+    const st=L.hairStyle;pony.visible=st==='coda';for(const k in HS)HS[k].visible=k===st;
+    const short=st==='corti'||st==='cresta';hb.visible=st!=='ricci';hb.scale.set(1.04,short?.92:1.14,short?1.02:1.1);hb.position.y=short?.03:.012;fr.visible=st!=='cresta';
+    cheeks.forEach(c=>c.visible=!m);
+    const F={tondo:[1.06,1.08,1.08],ovale:[1,1.15,1.08],stretto:[.92,1.2,1.04],cuore:[1.03,1.12,1.06]}[L.face]||[1,1.15,1.08];hm.scale.set(F[0],F[1],F[2]);
+    const E={normali:[1,1,.6],grandi:[1.3,1.3,.7],allungati:[1.35,.75,.6],piccoli:[.8,.8,.55]}[L.eyes]||[1,1,.6];eyes.forEach(o=>{o.e.scale.set(E[0],E[1],E[2]);o.ir.scale.setScalar(Math.min(E[0],E[1]));});
+    mo.visible=L.mouth==='sorriso';mBig.visible=L.mouth==='sorrisone';mNeu.visible=L.mouth==='neutra';mOpen.visible=L.mouth==='stupita';
+    P.lookCur=L;freck.visible=!!L.freckles;glasses.visible=!!L.glasses;
+    const bw={magro:.9,normale:1,robusto:1.14}[L.body]||1,hs={bassa:.93,media:1,alta:1.06}[L.height]||1;P.hs=hs;pelvis.scale.set(hs*bw,hs,hs*(1+(bw-1)*.8));
+    P.setOutfit({});};
+  P.setLook=function(l){P.look=Object.assign({},l||{});P.applyLook();};
+  P.setGender=function(g){P.gender=g;P.applyLook();};
+  P.hs=1;P.setGender('f');
   P.ready=function(){return P.outfit.helmet!=null&&P.outfit.protector!=null;};
 
   /* pose */
@@ -517,7 +543,7 @@ EQ.buildGiorgia=function(){
     }
     L(J,'pelY',tg.pelY,t);L(J,'torsoX',tg.torsoX,t);L(J,'headX',tg.headX,t);L(J,'headY',tg.headY,t);
     for(let i=0;i<2;i++){for(let k=0;k<3;k++)L(J.th[i],k,tg.th[i][k],t);L(J.kn,i,tg.kn[i],t);L(J.an,i,tg.an[i],t);for(let k=0;k<3;k++)L(J.sh[i],k,tg.sh[i][k],t);for(let k=0;k<2;k++)L(J.el[i],k,tg.el[i][k],t);}
-    pelvis.position.y=J.pelY; torso.rotation.x=J.torsoX; head.rotation.x=J.headX; head.rotation.y=J.headY;
+    pelvis.position.y=J.pelY*(P.hs||1); torso.rotation.x=J.torsoX; head.rotation.x=J.headX; head.rotation.y=J.headY;
     legs.forEach((l,i)=>{l.th.rotation.set(J.th[i][0],J.th[i][1],J.th[i][2]);l.kn.rotation.x=J.kn[i];l.an.rotation.x=J.an[i];});
     arms.forEach((a,i)=>{a.sh.rotation.set(J.sh[i][0],J.sh[i][1],J.sh[i][2]);a.el.rotation.set(J.el[i][0],J.el[i][1],0);});
     whip.rotation.x=U.lerp(whip.rotation.x,name==='ride'?2.6:1.9,t);
