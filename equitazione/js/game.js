@@ -735,7 +735,8 @@ function takeOut(i){
     const H=horses[i],b=Y.boxes[i];G.cur=H;H.where='lead';G.leading=true;H.setTack({halter:true});
     H.x=b.out.x;H.z=b.out.z;H.h=Math.PI;H.sp=0;F.x=b.out.x-.95;F.z=b.out.z-1.5;F.h=Math.PI;F.camYaw=Math.PI;snapCam();
     doorAnim(i,true);setTimeout(()=>doorAnim(i,false),1500);EQ.sfx.neigh();
-    msg(`${H.def.name} è pronto!<small>portalo alla posta per pulirlo e sellarlo</small>`,3);});
+    if(H.def.stable2){H.z=b.out.z-.5;H.h=Math.PI/2;F.x=H.x-1.6;F.z=H.z-.9;F.h=Math.PI/2;F.camYaw=Math.PI/2;snapCam();fullTack(H);ensureSafe();msg(`${H.def.name} è già sellato!<small>casco e corpetto li trovi qui: tocca "Monta" e vai al campo</small>`,3.4);}
+    else msg(`${H.def.name} è pronto!<small>portalo alla posta per pulirlo e sellarlo</small>`,3);});
 }
 function putBack(){
   const H=G.cur;
