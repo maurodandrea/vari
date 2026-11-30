@@ -761,7 +761,7 @@ function untie(){
 }
 
 /* ======================= MONTARE ======================= */
-function startMount(){
+function startMount(){G.aidG=null;G.aidTurn=0;
   const H=G.cur;G.leading=false;H.rope.visible=false;H.where='ride';G.state='ride';
   detachRider();P.root.position.set(F.x,0,F.z);
   // posizione di partenza (locale alla sella) → arco fino alla sella
@@ -776,9 +776,9 @@ function startMount(){
   G.didRide=true;
   hud(true);setTouchMode('ride');EQ.sfx.buckle();
 }
-function mountNow(){const H=G.cur;H.where='ride';G.state='ride';G.leading=false;attachRider(H);R.x=H.x;R.z=H.z;R.h=H.h;R.sp=0;R.y=0;R.vy=0;R.grounded=true;G.didRide=true;setTouchMode('ride');snapCam();}
+function mountNow(){G.aidG=null;G.aidTurn=0;const H=G.cur;H.where='ride';G.state='ride';G.leading=false;attachRider(H);R.x=H.x;R.z=H.z;R.h=H.h;R.sp=0;R.y=0;R.vy=0;R.grounded=true;G.didRide=true;setTouchMode('ride');snapCam();}
 function applyRideDirt(H){const dirt=Math.round(G.rideDirt||0);if(dirt>0){H.addDirt(Math.min(20,dirt));stat(H,'clean',-Math.min(80,dirt*4));}G.rideDirt=0;}
-function dismount(){G.balk=null;
+function dismount(){G.balk=null;G.aidG=null;G.aidTurn=0;
   const H=G.cur;
   detachRider();H.where='lead';G.leading=true;H.reins.visible=false;applyRideDirt(H);H.setTack({halter:!H.tack.bridle});
   const lx=Math.cos(R.h),lz=-Math.sin(R.h);
@@ -805,6 +805,9 @@ function rideUpdate(dt){
   if(G.course&&G.course.state==='count')inp={x:0,y:0};
   const st0=H.stats;const maxSp=(H.def.pony?.8:1)*(G.slowT>0?.18:1)*MAXSP*(.38+.62*U.clamp(st0.energy/35,0,1))*(st0.hunger<15?.8:1)*((st0.thirst==null?80:st0.thirst)<15?.8:1);
   let target=Math.max(0,-inp.y)*maxSp;
+  if(Math.abs(inp.y)>.25)G.aidG=null;
+  if(G.aidG!=null&&!G.balk&&!G.grazeT&&!(G.course&&G.course.state==='count')){target=Math.min(maxSp,[0,1.8,5.2,maxSp*.92][G.aidG]);}
+  if(G.aidTurn&&Math.abs(inp.x)<.15&&!G.balk&&!G.grazeT)inp={x:G.aidTurn*(R.sp<1?.7:1),y:inp.y};
   if(Math.abs(inp.x)>.25&&target<2.2&&inp.y<.3)target=2.2;
   if(inp.y>.35)target=0;
   const acc=target>R.sp?(R.grounded?5.5:0):(inp.y>.35?12:5);
@@ -855,6 +858,7 @@ function rideUpdate(dt){
     if(t>=1){G.mount=null;P.root.position.set(0,-.9/(H.root.scale.x||1),0);msg('In sella!<small>trascina in su per partire</small>',2);}}
   const gi=R.sp<2.6?0:R.sp<7.4?1:2;
   P.pose(dt,'ride',{lean:[.08,.2,.4][gi]+(R.grounded?0:.35),jump:R.grounded?0:1,bob:gi===1&&R.grounded?Math.max(0,Math.sin(H.anim.phase*2+.5))*.06:0,speed:R.sp,snap:false});
+  if(G.kickT>0){G.kickT-=dt;const k=Math.sin(Math.max(0,1-G.kickT/.35)*Math.PI);P.legs.forEach(l=>{l.kn.rotation.x+=k*.5;l.th.rotation.z+=l.s*k*.25;});}
   if(G.whipT>0){G.whipT-=dt;const k=Math.sin(Math.max(0,1-G.whipT/.45)*Math.PI);P.arms[1].sh.rotation.x=-.6-k*1.6;P.arms[1].sh.rotation.z=-.3-k*.4;P.whip.visible=true;if(G.whipT<=0)P.whip.visible=!!P.outfit.whip;}
   // statistiche
   stat(H,'energy',R.sp<2.6?dt*.2:-dt*R.sp*.016);stat(H,'hunger',-dt*.05);if(H.stats.thirst!=null)stat(H,'thirst',-dt*(.06+R.sp*.008));stat(H,'happy',dt*.04);
@@ -885,6 +889,26 @@ function rideUpdate(dt){
     navAction(A);socialActions(A,true);
     setActions(A);}
 }
+/* ---- aiuti come su un cavallo vero: gambe, frustino, redini ---- */
+G.aidG=null;G.aidTurn=0;
+function gaitIdx(){return R.sp<.4?0:R.sp<2.6?1:R.sp<7.4?2:3;}
+const GAIT_NAME=['Alt','Al passo','Al trotto','Al galoppo'];
+function aid(kind){if(G.state!=='ride'||G.mount||!G.cur)return;const H=G.cur;
+  if(kind==='legs'){G.kickT=.35;EQ.sfx.thud();
+    if(G.balk){if(G.balk.kind==='stop'){G.balk.need--;if(G.balk.need<=0)setTimeout(balkGo,300);else msg('🦵 '+H.def.name+' non si muove… ancora!',1.2);}else msg('🌿 Sta mangiando: tira le redini!',1.2);return;}
+    const g=Math.min(3,Math.max(G.aidG==null?gaitIdx():G.aidG,0)+1);G.aidG=g;msg('🦵 '+GAIT_NAME[g]+'!',.9);}
+  else if(kind==='whip'){G.whipT=.45;EQ.sfx.knock();
+    if(G.balk){useWhip();G.whipT=.45;return;}
+    const g=Math.min(3,(G.aidG==null?gaitIdx():G.aidG)+1);G.aidG=g;R.sp=Math.min(R.sp+1.5,MAXSP);stat(H,'happy',-1);msg('🏇 '+GAIT_NAME[g]+'!',.9);if(Math.random()<.25)EQ.sfx.neigh();}
+  else if(kind==='stop'){EQ.sfx.buckle();
+    if(G.balk&&G.balk.kind==='graze'){pullReins();return;}
+    const g=Math.max(0,(G.aidG==null?gaitIdx():G.aidG)-1);G.aidG=g;msg('✋ '+GAIT_NAME[g],.9);}
+}
+document.querySelectorAll('.aid').forEach(b=>{const k=b.dataset.aid;
+  const down=e=>{e.preventDefault();e.stopPropagation();EQ.audio();b.classList.add('press');
+    if(k==='left'||k==='right'){G.aidTurn=k==='left'?-1:1;if(G.balk&&G.balk.kind==='graze')pullReins();}else aid(k);};
+  const up=e=>{b.classList.remove('press');if(k==='left'||k==='right'){if(G.aidTurn===(k==='left'?-1:1))G.aidTurn=0;}};
+  b.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,up));});
 /* ---- cavallo che si impunta o si ferma a mangiare l'erba ---- */
 G.balkT=rnd(35,70);
 function balkTick(dt,H){if(G.balk){if(G.balk.kind==='graze'&&R.sp<.5){G.balk.eat=(G.balk.eat||0)+dt;if(G.balk.eat>2){G.balk.eat=0;stat(H,'hunger',3);EQ.sfx.munch();}}R.sp=Math.max(0,R.sp-dt*7);return;}
