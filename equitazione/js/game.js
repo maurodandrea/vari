@@ -225,7 +225,7 @@ function goShowRace(l,noFade){const H=G.cur;if(H){H.setTack({pad:true,saddle:tru
   G.afterTravel=()=>{const w=W();startCourse(l,true,{mode:'race',A:w.spots.arena});};travel('show','yard',noFade,'🚚 In viaggio verso il concorso ippico…');}
 function truckHome(){G.afterTravel=()=>{};travel('yard','show',false,'🚚 Si torna al maneggio…');}
 /* ---- lezione subito: casco, corpetto e sella già pronti ---- */
-function vetBeforeStart(H){if(!H||!H.stats||!H.stats.hurt)return;H.stats.hurt=0;H.stats.inj=0;H.setTack({wraps:true});persist();
+function vetBeforeStart(H){if(!H||!H.stats||!H.stats.hurt)return;H.stats.hurt=0;H.stats.inj=0;H.stats.falls=0;H.setTack({wraps:true});persist();
   setTimeout(()=>msg('🩺 Il veterinario ha curato '+H.def.name+' prima di partire<small>fasce alle zampe · visita 60 €</small>',3.5),1600);}
 function quickLesson(mode,l){let H=G.cur&&!G.cur.guest?G.cur:horses[G.sel];vetBeforeStart(H);
   $('menu').classList.remove('on');$('course').classList.remove('on');
@@ -563,9 +563,9 @@ function fallOff(){
   let tx=R.x+lx*1.7+fx*1.2,tz=R.z+lz*1.7+fz*1.2;const q={x:tx,z:tz};EQ.collide(q,.4,W().colliders);tx=q.x;tz=q.z;
   if(G.course)G.fallCtx={mode:G.course.mode,A:G.course.A};
   G.fall={t:0,sx:tv.x,sy:tv.y,sz:tv.z,tx,tz,h:R.h,course:G.course?G.course.l:null};
-  if(H.stats&&!H.guest){const air=!R.grounded||R.y>.25,pts=1+R.sp/5+(air?1.2:0),st=H.stats;st.inj=(st.inj||0)+pts;
-    if(!st.hurt&&(st.inj>=6||(R.sp>11&&air&&Math.random()<.35))){st.hurt=1;setTimeout(()=>{msg('🤕 '+H.def.name+' si è fatto male a una zampa!<small>non si può montare: chiama il veterinario 📞</small>',4.5);EQ.sfx.neigh();},3600);}
-    else if(!st.hurt&&st.inj>=3)setTimeout(()=>msg('⚠️ '+H.def.name+' zoppica un po\'<small>attent'+EQ.A()+': un\'altra caduta e si fa male</small>',3.2),3600);persist();}
+  if(H.stats&&!H.guest){const st=H.stats;st.falls=(st.falls||0)+1;const left=5-st.falls;
+    if(!st.hurt&&left<=0){st.hurt=1;setTimeout(()=>{msg('🤕 '+H.def.name+' si è fatto male a una zampa!<small>5 cadute: non si può montare, chiama il veterinario 📞</small>',4.5);EQ.sfx.neigh();},3600);}
+    else if(!st.hurt&&left<=2)setTimeout(()=>msg('⚠️ '+H.def.name+' zoppica un po\'<small>ancora '+left+(left===1?' caduta':' cadute')+' e si fa male</small>',3.2),3600);persist();}
   H.reins.visible=false;H.where='wait';H.x=R.x;H.z=R.z;H.h=R.h;H.sp=0;
   R.sp=0;R.vy=0;R.y=0;R.grounded=true;G.grazeT=0;G.balk=null;
   if(G.course){G.course.state='done';}
@@ -1138,7 +1138,7 @@ function vetUpdate(dt){const v=G.vet;if(!v)return;const w=W();if(v.world!==w){G.
   else if(v.state==='cure'){H.root.getWorldPosition(tv);n.root.rotation.y=Math.atan2(tv.x-q.x,tv.z-q.z);n.pose(dt,'crouch',{});
     if(Math.random()<dt*3)FX.spark.emit(tv.x+rnd(-.5,.5),.5,tv.z+rnd(-.5,.5),0,.6,0,1);
     if(v.t>2.6&&!v.m2){v.m2=1;msg('💉 Medicazione e fasce alle zampe…',2.4);EQ.sfx.zip();}
-    if(v.t>5.5){H.stats.hurt=0;H.stats.inj=0;stat(H,'happy',10);if(H.where!=='box')H.setTack({wraps:true});persist();EQ.sfx.neigh();EQ.sfx.ding();
+    if(v.t>5.5){H.stats.hurt=0;H.stats.inj=0;H.stats.falls=0;stat(H,'happy',10);if(H.where!=='box')H.setTack({wraps:true});persist();EQ.sfx.neigh();EQ.sfx.ding();
       for(let i=0;i<10;i++)FX.heart.emit(tv.x,tv.y+1.2,tv.z,rnd(-.5,.5),rnd(.8,1.5),rnd(-.5,.5),1.3);
       msg('✅ '+H.def.name+' è guarito!<small>'+v.nm+': visita 60 € · ora si può di nuovo montare</small>',4);v.state='leave';v.t=0;}}
   else{const a=n.root.rotation.y+Math.PI;if(!v.turn){v.turn=1;n.root.rotation.y=a;}const fx=Math.sin(n.root.rotation.y),fz=Math.cos(n.root.rotation.y);q.x+=fx*2.2*dt;q.z+=fz*2.2*dt;q.y=w.height(q.x,q.z);n.pose(dt,'walk',{speed:2.2});
