@@ -198,7 +198,7 @@ function setCoat(k){const i=G.sel;save.custom[i]=Object.assign(save.custom[i]||{
 ['hName','hName2'].forEach(id=>{const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur();});el.addEventListener('change',e=>setHorseName(e.target.value));el.addEventListener('blur',e=>setHorseName(e.target.value));});
 ['coats','coats2'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-coat]');if(!b)return;EQ.audio();setCoat(b.dataset.coat);}));
 function toMenu(){
-  G.climb=null;
+  G.climb=null;if(G.inside){G.inside=false;G.room=null;G.hact=null;const w=W();if(w.outB)w.bounds=w.outB;}P.root.visible=true;setNear(.22);
   if(G.veh)leaveVeh(true);
   if(G.fall){G.fall=null;P.root.rotation.set(0,0,0);}
   G.sit=null;G.ia=null;G.mission=null;G.swim=false;G.em=[];G.balk=null;if(G.vet){G.vet=null;}G.slowT=0;G.dmg={shop:0,car:0,ppl:0};
@@ -300,9 +300,15 @@ function enterHouse(){fade('🏠 Entri in casa…',()=>{const w=W();G.inside=tru
   setTimeout(()=>msg('🏠 Benvenut'+EQ.A()+' a casa!<small>soggiorno, cucina, camere, bagno e studio</small>',2.8),300);});}
 function enterSchool(){fade('🏫 Entri a scuola…',()=>{const w=W(),I=w.school;G.inside=true;G.room='school';w.outB=w.bounds;w.bounds=I.b;F.x=I.ox;F.z=I.oz+8.4;F.h=Math.PI;F.camYaw=Math.PI;F.sp=0;snapCam();EQ.sfx.bell();
   setTimeout(()=>msg('🏫 Benvenut'+EQ.A()+' a scuola!<small>aula, palestra, mensa, arte e musica</small>',2.8),300);});}
-function exitHouse(){fade('',()=>{const w=W();const sc=G.room==='school';G.inside=false;G.room=null;G.hact=null;if(w.outB)w.bounds=w.outB;
+function exitHouse(){fade('',()=>{const w=W();P.root.visible=true;setNear(.22);if(w.groundM)w.groundM.visible=true;const sc=G.room==='school';G.inside=false;G.room=null;G.hact=null;if(w.outB)w.bounds=w.outB;
   if(sc){const d=w.school.door;F.x=d.x;F.z=d.z-1.2;F.h=Math.PI;F.camYaw=Math.PI;}else{F.x=0;F.z=-11.2;F.h=0;F.camYaw=0;}F.sp=0;snapCam();});}
-function insideCam(dt){camGo(F.x,EQ.portrait?9.5:7.5,F.z+(EQ.portrait?5:5.5),F.x,.5,F.z-1.4,dt,5);}
+/* dentro casa e scuola: prima persona ad altezza d'uomo; durante le attività camera dietro le spalle */
+function setNear(n){if(camera.near!==n){camera.near=n;camera.far=n<.2?90:1500;camera.updateProjectionMatrix();}}
+function insideCam(dt){setNear(.1);const w=W();if(w.groundM&&w.groundM.visible)w.groundM.visible=false;const I=G.room==='school'?w.school:w.interior,b=I&&I.b,h=F.h,fx=Math.sin(h),fz=Math.cos(h);
+  if(G.hact||G.sit||G.ia){P.root.visible=true;let cx=F.x-fx*2.3,cz=F.z-fz*2.3;if(b){cx=U.clamp(cx,b.x0+.2,b.x1-.2);cz=U.clamp(cz,b.z0+.2,b.z1-.2);}
+    camGo(cx,1.85,cz,F.x+fx*.6,1.0,F.z+fz*.6,dt,6);return;}
+  P.root.visible=false;const ey=1.58*(P.hs||1)+Math.sin(P.phase*2)*.025*Math.min(1,Math.abs(F.sp));
+  camGo(F.x+fx*.12,ey,F.z+fz*.12,F.x+fx*3,ey-.12,F.z+fz*3,dt,25);}
 function homeActions(A){const w=W();if(!G.inside||!w.homeSpots)return;
   for(const sp of (G.room==='school'&&w.school?w.school.spots:w.homeSpots)){if(Math.hypot(sp.p.x-F.x,sp.p.z-F.z)>1.7)continue;
     if(sp.makeCake&&w.cake&&w.cake.visible)continue;if(sp.eatCake&&!(w.cake&&w.cake.visible))continue;
@@ -443,7 +449,8 @@ function footUpdate(dt){
   if(G.sit||G.ia){socialFoot(dt);return;}
   const inp=G.busy?{x:0,y:0}:EQ.readInput();const m=Math.min(1,Math.hypot(inp.x,inp.y));
   let tsp=0;
-  if(m>.15){const want=F.camYaw-Math.atan2(inp.x,-inp.y);F.h+=U.wrapA(want-F.h)*Math.min(1,dt*9);tsp=G.chased?8.6:G.run?(m>.4?6.2:3.8):(m>.8?3.8:1.6);}
+  if(G.inside){F.h-=inp.x*2.3*dt;const fw=-inp.y;tsp=Math.abs(fw)>.15?fw*(G.run?3.6:2.3):0;}
+  else if(m>.15){const want=F.camYaw-Math.atan2(inp.x,-inp.y);F.h+=U.wrapA(want-F.h)*Math.min(1,dt*9);tsp=G.chased?8.6:G.run?(m>.4?6.2:3.8):(m>.8?3.8:1.6);}
   F.sp=U.lerp(F.sp,tsp,Math.min(1,dt*6));
   const px=F.x,pz=F.z;
   F.x+=Math.sin(F.h)*F.sp*dt;F.z+=Math.cos(F.h)*F.sp*dt;
@@ -461,10 +468,10 @@ function footUpdate(dt){
   else if(dep>.2)F.sp=Math.min(F.sp,2.2);
   if(swim!==G.swim){G.swim=swim;if(swim)msg('🏊 Stai nuotando!',1.4);}
   P.root.position.set(F.x,swim?wl-1.2+Math.sin(T*2)*.04:gy,F.z);P.root.rotation.y=F.h;
-  P.pose(dt,swim?'swim':G.leading?'lead':'walk',{speed:Math.min(F.sp,realSp+.2)});
+  P.pose(dt,swim?'swim':G.leading?'lead':'walk',{speed:Math.min(Math.abs(F.sp),realSp+.2)});
   const s=Math.sin(P.phase);if(F.sp>.4&&((F.lastS>0)!==(s>0)))EQ.sfx.step(W().surface(F.x,F.z));F.lastS=s;
   if(G.leading)leadUpdate(dt);
-  if(G.inside)F.camYaw=Math.PI;else if(F.sp>.3)F.camYaw+=U.wrapA(F.h-F.camYaw)*Math.min(1,dt*1.3);
+  if(G.inside)F.camYaw=F.h;else if(F.sp>.3)F.camYaw+=U.wrapA(F.h-F.camYaw)*Math.min(1,dt*1.3);
   const por=EQ.portrait;
   if(G.leading){const H=G.cur;const mx=(F.x+H.x)/2,mz=(F.z+H.z)/2;followCam(mx,W().height(mx,mz),mz,F.camYaw,por?7.4:6,por?3.2:2.6,1.2,1.2,dt,5);}
   else if(G.inside)insideCam(dt);
@@ -1291,7 +1298,7 @@ function driveUpdate(dt){
     setActions(A);}
 }
 function travel(to,from,noFade,text){
-  G.inside=false;G.hact=null;
+  G.inside=false;G.hact=null;P.root.visible=true;setNear(.22);
   $('trip').classList.remove('on');['pause','results'].forEach(k=>$(k).classList.remove('on'));
   const txt=text||(to==='yard'?'Si torna al maneggio…':PLACE[to][2]);
   (noFade?(t,cb)=>cb():fade)(txt,()=>{

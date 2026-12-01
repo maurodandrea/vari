@@ -1197,7 +1197,7 @@ EQ.buildHome=function(){
   const W=newWorld('home');
   W.sky={elev:36,azim:120,turb:3.5,ray:1.3,fog:0xb3c8d8,near:90,far:460};
   const grp=W.group;
-  ground(W,8000,TX.grass(),1330);
+  W.groundM=ground(W,8000,TX.grass(),1330);
   const GD={x0:-22,x1:22,z0:-12,z1:18};W.spots.garden=GD;
   const lawn=TX.grass().clone();lawn.needsUpdate=true;lawn.repeat.set(9,6);W.tex.push(lawn);
   const lm=mesh(new THREE.PlaneGeometry(44,30),new THREE.MeshStandardMaterial({map:lawn,roughness:1,color:C(0xd8ffc8)}),0,.015,3,grp);lm.rotation.x=-Math.PI/2;
@@ -1255,12 +1255,14 @@ EQ.buildHome=function(){
    {const tf=(x,z,w,d,c)=>{const m=mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:tiles,roughness:.4,color:C(c||0xffffff),polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16}),x,.07,z,R);m.rotation.x=-Math.PI/2;m.renderOrder=1;};tf(9,-4,3.9,7.9);tf(7,5,7.9,5.9,0xfff4e0);}
    const wallM=new THREE.MeshStandardMaterial({map:TX.plaster('#f3ead8'),roughness:.9});
    const wall=(x1,z1,x2,z2,h)=>{h=h||2.8;const L=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1);const m=mesh(G.box(L,h,.15),wallM,(x1+x2)/2,h/2,(z1+z2)/2,R);m.rotation.y=-a;
-     W.colliders.push({x:OX+(x1+x2)/2,z:OZ+(z1+z2)/2,hx:L/2,hz:.12,rot:a});};
-   wall(-11,-8,11,-8);wall(-11,-8,-11,8);wall(11,-8,11,8);wall(-11,8,-.8,8,.9);wall(.8,8,11,8,.9);mesh(G.box(22.2,.06,.22),mat(0xffffff,.5),0,.92,8,R);
+     if(h>1)W.colliders.push({x:OX+(x1+x2)/2,z:OZ+(z1+z2)/2,hx:L/2,hz:.12,rot:a});return m;};
+   wall(-11,-8,11,-8);wall(-11,-8,-11,8);wall(11,-8,11,8);wall(-11,8,-.8,8);wall(.8,8,11,8);wall(-.8,8,.8,8,.5).position.y=2.55;
    // muro tra zona giorno e zona notte con porte
    wall(-11,0,-10.4,0);wall(-9.2,0,-1.6,0);wall(-.4,0,3.9,0);wall(5.1,0,8.4,0);wall(9.6,0,11,0);
    wall(-4,-8,-4,0);wall(2,-8,2,0);wall(7,-8,7,0);
-   for(const x of[-.85,.85])mesh(G.box(.12,.9,.25),mat(0x5a3418,.5),x,.45,8,R);
+   for(const x of[-.85,.85])mesh(G.box(.12,2.3,.25),mat(0x5a3418,.5),x,1.15,8,R);
+   {const cm=new THREE.MeshStandardMaterial({color:C(0xfbf8f0),roughness:.95,side:THREE.DoubleSide});const ce=new THREE.Mesh(new THREE.PlaneGeometry(22.4,16.4),cm);ce.rotation.x=Math.PI/2;ce.position.set(0,2.8,0);R.add(ce);ce.userData.noShadow=true;
+    const lm=new THREE.MeshBasicMaterial({color:0xfff4d6});for(const [x,z] of [[-7,3],[-1.5,5],[7,4],[-7.5,-4],[-1,-4],[4.5,-4],[9,-4]]){const l=new THREE.Mesh(G.cyl(.32,.32,.05,18),lm);l.position.set(x,2.76,z);R.add(l);l.userData.noShadow=true;}}
    // SOGGIORNO
    const sofaM=mat(0x3b5b8a,.9);mesh(G.box(3.2,.45,1),sofaM,-7,.32,3.4,R);mesh(G.box(3.2,.7,.25),sofaM,-7,.75,3.95,R);for(const sd of[-1,1])mesh(G.box(.25,.6,1),sofaM,-7+sd*1.6,.5,3.4,R);
    for(let i=0;i<3;i++)mesh(G.box(.4,.3,.12),mat([0xf1c40f,0xe86aa6,0xffffff][i],.9),-8+i,.7,3.75,R);col(-7,3.5,1.7,.55,.6);
@@ -1320,7 +1322,7 @@ EQ.buildHome=function(){
       if(cur){const bar=new THREE.Mesh(G.cyl(.02,.02,w+.8,6),mat(0x8a5a34,.5));bar.rotation.z=Math.PI/2;bar.position.set(0,h/2+.22,.08);g.add(bar);}};
     
     win(-9.6,-7.92,0,1.1,1,1.75,0x7a9fd6);win(-.6,-7.92,0,1,1,1.75,0xf29ac0);win(3,-7.92,0,.9,.9,1.8,0x6aa86a);win(8.6,-7.92,0,.6,.5,2.1);
-    win(10.92,-1.6,-Math.PI/2,.8,.8,1.8);
+    win(10.92,-1.6,-Math.PI/2,.8,.8,1.8);win(-7,7.92,Math.PI,1.6,1.1,1.65,0xd9534f);win(-2.6,7.92,Math.PI,1.2,1,1.7,0xd9534f);win(7.8,7.92,Math.PI,1.4,.8,1.75,0xf6e7b0);
     // quadri con cavalli
     const pic=(x,y,z,ry,w,h,draw)=>{const t=EQ.canvasTex(192,Math.round(192*h/w),draw);W.tex.push(t);const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;R.add(g);
       mesh(G.box(w+.1,h+.1,.04),mat(0x6b4226,.5),0,0,0,g);const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.8}));p.position.z=.025;g.add(p);return p;};
@@ -1400,7 +1402,7 @@ EQ.buildHome=function(){
      const c1=new THREE.Mesh(G.cyl(.21,.21,.16,20),mat(0x7a4a2a,.7));c1.position.y=.09;k.add(c1);const c2=new THREE.Mesh(G.cyl(.215,.215,.04,20),mat(0xfff4f8,.6));c2.position.y=.19;k.add(c2);
      for(let i=0;i<6;i++){const s=new THREE.Mesh(G.sph(.03,6,5),mat(0xd8232a,.4));s.position.set(Math.cos(i)*.14,.23,Math.sin(i)*.14);k.add(s);}k.visible=false;W.cake=k;}
    }
-   R.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+   R.traverse(o=>{if(o.isMesh){o.castShadow=!o.userData.noShadow;o.receiveShadow=!o.userData.noShadow;}});
    W.homeSpots=[
      {id:'tv',icon:'📺',label:'Guarda la TV',p:P(-7,3.15),h:Math.PI,pose:'sit',dur:8,tv:true},
      {id:'sofa',icon:'🛋️',label:'Siediti sul divano',p:P(-6,3.15),h:Math.PI,pose:'sit',dur:6},
@@ -1470,10 +1472,12 @@ EQ.buildHome=function(){
     const m=mesh(new THREE.PlaneGeometry(17.6,9.6),new THREE.MeshBasicMaterial({map:gl,transparent:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12}),6,.05,-5,R);m.rotation.x=-Math.PI/2;}
    const wallM=new THREE.MeshStandardMaterial({map:TX.plaster('#f7f0dc'),roughness:.9});
    const wall=(x1,z1,x2,z2,h)=>{h=h||3.2;const L=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1);const m=mesh(G.box(L,h,.18),wallM,(x1+x2)/2,h/2,(z1+z2)/2,R);m.rotation.y=-a;W.colliders.push({x:SX+(x1+x2)/2,z:SZ+(z1+z2)/2,hx:L/2,hz:.13,rot:a});};
-   wall(-15,-10,15,-10);wall(-15,-10,-15,10);wall(15,-10,15,10);wall(-15,10,-1,10,1);wall(1,10,15,10,1);mesh(G.box(30.2,.06,.24),mat(0xffffff,.5),0,1.02,10,R);
+   wall(-15,-10,15,-10);wall(-15,-10,-15,10);wall(15,-10,15,10);wall(-15,10,-1,10);wall(1,10,15,10);
    wall(-15,0,-4.8,0);wall(-3.2,0,5,0);wall(7.5,0,15,0);wall(-3,-10,-3,0);
    wall(-5,0,-5,4);wall(-5,6,-5,10);wall(5,0,5,4);wall(5,6,5,10);
-   for(const x of[-1,1])mesh(G.box(.14,1,.28),mat(0x2a58c8,.4),x,.5,10,R);
+   for(const x of[-1,1])mesh(G.box(.14,2.5,.28),mat(0x2a58c8,.4),x,1.25,10,R);mesh(G.box(2.2,.7,.18),wallM,0,2.85,10,R);
+   {const cm=new THREE.MeshStandardMaterial({color:C(0xfbf8f0),roughness:.95,side:THREE.DoubleSide});const ce=new THREE.Mesh(new THREE.PlaneGeometry(30.4,20.4),cm);ce.rotation.x=Math.PI/2;ce.position.set(0,3.2,0);R.add(ce);ce.userData.noShadow=true;
+    const lm=new THREE.MeshBasicMaterial({color:0xf4f8ff});for(let x=-12;x<=12;x+=6)for(const z of[-7,-3,3,7]){const l=new THREE.Mesh(G.box(1.6,.05,.4),lm);l.position.set(x,3.16,z);R.add(l);l.userData.noShadow=true;}}
    const wood=new THREE.MeshStandardMaterial({map:TX.wood('#c49a6a'),roughness:.7});
    const room=(t,x,z,c)=>{const tx=EQ.labelTex(t,{bg:c,w:512,h:96,radius:14,font:'bold 54px Fredoka, Trebuchet MS, sans-serif'});W.tex.push(tx);const m=mesh(new THREE.PlaneGeometry(2.2,.42),new THREE.MeshBasicMaterial({map:tx}),x,2.75,z,R);return m;};
    room('📚 AULA',-4,.11,'#2a58c8').scale.set(.7,.7,1);room('🏀 PALESTRA',6.25,.11,'#c0392b');room('🍝 MENSA',-5.11,6.9,'#e67e22').rotation.y=-Math.PI/2;room('🎨 ARTE e MUSICA',5.11,6.9,'#8e44ad').rotation.y=Math.PI/2;
@@ -1525,7 +1529,7 @@ EQ.buildHome=function(){
    {const nb=EQ.canvasTex(256,160,(q,w,h)=>{q.fillStyle='#b88a5a';q.fillRect(0,0,w,h);const ns=[['#fffbe8','Gita al maneggio!'],['#ffd6ec','Recita di Natale'],['#d6f0ff','Torneo di basket'],['#e8ffd6','Mostra di disegni']];ns.forEach(([c,t],i)=>{q.fillStyle=c;q.fillRect(10+(i%2)*124,10+Math.floor(i/2)*74,112,64);q.fillStyle='#c0392b';q.beginPath();q.arc(66+(i%2)*124,16+Math.floor(i/2)*74,4,0,TAU);q.fill();q.fillStyle='#333';q.font='bold 13px sans-serif';q.fillText(t,16+(i%2)*124,48+Math.floor(i/2)*74);});});W.tex.push(nb);
     const m=mesh(new THREE.PlaneGeometry(2,1.25),new THREE.MeshStandardMaterial({map:nb}),4.88,1.7,2.2,R);m.rotation.y=-Math.PI/2;}
    for(const [x,z] of [[-4.2,9.3],[4.2,8.2]]){mesh(G.cyl(.25,.2,.45,12),mat(0xc0603a,.7),x,.22,z,R);mesh(G.sph(.45,10,8),mat(0x3f8a2c,.8),x,.85,z,R);}
-   R.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+   R.traverse(o=>{if(o.isMesh){o.castShadow=!o.userData.noShadow;o.receiveShadow=!o.userData.noShadow;}});
    const A=()=>EQ.A();
    W.school.spots=[
      {id:'lesson',icon:'📚',label:'Fai lezione con la prof',p:S(-9,-2.2),h:Math.PI,pose:'sit',dur:12,lesson:true},
@@ -1547,7 +1551,7 @@ EQ.buildHome=function(){
      {id:'drink',icon:'💧',label:'Bevi alla fontanella',p:S(3.6,9),h:0,pose:'feed',dur:2.5,snd:'water',msg:'💧 Che fresca!'},
      {id:'exit',icon:'🚪',label:'Esci dalla scuola',p:S(0,9.2),exit:true}];
   }
-  outskirts(W,{r0:260,ok:(x,z)=>Math.abs(z-60)>9&&!(Math.abs(x)<250&&Math.abs(z)<250)&&!(Math.abs(x)<70&&z<-350&&z>-530)});
+  outskirts(W,{r0:260,ok:(x,z)=>Math.abs(z-60)>9&&!(Math.abs(x)<250&&Math.abs(z)<250)&&!(Math.abs(x)<320&&z<-250&&z>-700)});
   W.bounds={x0:-3000,x1:3000,z0:-3000,z1:3000};
   W.spawn={x:0,z:2,h:0};
   return W;
