@@ -81,7 +81,7 @@ function buildPractice(w){
   const S=w.spots||{};
   if(S.arena)practice.push(makeObs(w===yard?LEVELS[2]:LEVELS[0],S.arena,w.group,true));
   if(S.arena2)practice.push(makeObs(LEVELS[1],S.arena2,w.group,true));
-  if(S.free)practice.push(makeObs({obs:[[-30,-14,0,'v',.7],[30,14,180,'o',.8]]},S.free,w.group,true));
+  if(S.free)practice.push(makeObs({obs:[[-30,-14,0,'v',.7],[-30,14,0,'o',.8],[0,21,90,'v',.8],[30,14,180,'o',.8],[30,-14,180,'v',.9],[0,-21,270,'o',.9]]},S.free,w.group,true));
   obstacles=practice.reduce((a,p)=>a.concat(p.list),[]);
 }
 function buildObstacles(L,A){
