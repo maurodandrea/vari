@@ -197,7 +197,7 @@ function setHorseName(v){v=String(v||'').replace(/[<>]/g,'').trim().slice(0,14);
 function setCoat(k){const i=G.sel;save.custom[i]=Object.assign(save.custom[i]||{},{coat:k});applyCustom(i);rebuildHorse(i);persist();menuPose();renderMenu();EQ.sfx.neigh();}
 ['hName','hName2'].forEach(id=>{const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur();});el.addEventListener('change',e=>setHorseName(e.target.value));el.addEventListener('blur',e=>setHorseName(e.target.value));});
 ['coats','coats2'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-coat]');if(!b)return;EQ.audio();setCoat(b.dataset.coat);}));
-function toMenu(){
+function toMenu(){closeChat();
   G.climb=null;if(G.inside){G.inside=false;G.room=null;G.hact=null;const w=W();if(w.outB)w.bounds=w.outB;}P.root.visible=true;setNear(.22);
   if(G.veh)leaveVeh(true);
   if(G.fall){G.fall=null;P.root.rotation.set(0,0,0);}
@@ -644,7 +644,7 @@ function socialActions(A,riding){
   if(G.busy)return;const {per,pet}=socialTargets();
   if(per){const nm=per.ent.name||(per.ent.name=EQ.randName(per.ent.npc.o.fem));
     A.push({id:'hi'+nm,icon:'👋',label:'Saluta '+nm,fn:()=>interact(per,'wave')});
-    A.push({id:'talk'+nm,icon:'💬',label:'Parla',fn:()=>interact(per,'talk')});
+    const pc=per.ent.chat;A.push({id:'talk'+nm,icon:'💬',label:pc&&pc.lastQ?'Rispondi a '+nm:'Chatta con '+nm,fn:()=>openChat(per)});
     if(!riding)A.push({id:'play'+nm,icon:'⚽',label:'Gioca',fn:()=>interact(per,'play')});}
   if(pet&&!riding){const k=pet.o.userData.pet;A.push({id:'petan',icon:'🐾',label:'Accarezza il '+k,fn:()=>{const o=pet.o;startPet({root:o,low:true,name:'il '+k,agent:pet.a,sound:k==='cane'?EQ.sfx.bark:EQ.sfx.meow});}});}
   if(!riding&&!G.leading&&W().seats){for(const st of W().seats){if(Math.hypot(st.x-F.x,st.z-F.z)<1.8){A.push({id:'sit',icon:'🪑',label:'Siediti',fn:()=>{G.sit=st;msg('Che bello riposarsi un po\'!',1.6);}});break;}}}
@@ -657,6 +657,33 @@ function interact(a,kind){
   else if(kind==='talk'){a.talkPose='talk';const L=e.lines||(n.o.kid?TALK_KID:TALK);msg('💬 '+nm+'<small>“'+EQ.pick(L)+'”</small>',3.4);EQ.sfx.click();}
   else{a.talkPose='play';msg('🎉 Giochi con '+nm+'!',2.4);EQ.sfx.kids();}
 }
+/* ---- chat libera con i personaggi ---- */
+const QUICK=['Ciao!','Come stai?','Come ti chiami?','Quanti anni hai?','Ti piacciono i cavalli?','Dove è la spiaggia?','Cosa posso fare?','Raccontami una barzelletta','Qual è il tuo colore preferito?','Ciao ciao!'];
+function chatBub(txt,me,typing){const d=document.createElement('div');d.className='bub'+(me?' me':'')+(typing?' typing':'');d.textContent=txt;$('chLog').appendChild(d);$('chLog').scrollTop=1e6;return d;}
+function openChat(a){if(G.chat)return;const c=EQ.Chat.profile(a);G.chat={a,c};G.busy=true;a.talkT=1e9;a.talkPose='talk';setActions([]);
+  if(G.state==='foot')G.ia={kind:'talk',t:1e9,tx:a.x,tz:a.z};
+  $('chName').textContent='💬 '+c.name;$('chLog').innerHTML='';$('msg').classList.remove('on');
+  $('chQuick').innerHTML=QUICK.map(q=>`<button>${q}</button>`).join('');
+  chatBub(c.pending||('Ciao '+EQ.pname()+'! Dimmi pure 😊'));c.pending=null;
+  $('chat').classList.add('on');EQ.sfx.click();}
+function closeChat(){const ch=G.chat;if(!ch)return;G.chat=null;G.busy=false;ch.a.talkT=1.2;if(G.ia&&G.ia.kind==='talk')G.ia=null;$('chat').classList.remove('on');$('chIn').blur();}
+function chatSend(txt){txt=String(txt||'').trim().slice(0,140);if(!txt||!G.chat)return;const {c}=G.chat;chatBub(txt,true);$('chIn').value='';EQ.sfx.click();
+  const ty=chatBub('sta scrivendo…',false,true);
+  setTimeout(()=>{if(!G.chat||G.chat.c!==c){ty.remove();return;}const r=EQ.Chat.answer(c,txt);ty.className='bub';ty.textContent=r;$('chLog').scrollTop=1e6;EQ.sfx.ok();
+    const q=EQ.Chat.maybeAsk(c);if(q)setTimeout(()=>{if(G.chat&&G.chat.c===c){chatBub(q);EQ.sfx.click();}},900);},500+Math.random()*700);}
+$('chSend').addEventListener('click',()=>chatSend($('chIn').value));
+$('chIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();chatSend($('chIn').value);}});
+['keyup','keypress'].forEach(ev=>$('chIn').addEventListener(ev,e=>e.stopPropagation()));
+$('chQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)chatSend(b.textContent);});
+$('chClose').addEventListener('click',closeChat);
+['pointerdown','touchstart'].forEach(ev=>$('chat').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+/* i personaggi a volte ti fermano e ti parlano */
+G.npcT=3;G.lastNpcTalk=-99;
+function npcChatter(dt){G.npcT-=dt;if(G.npcT>0)return;G.npcT=1.5;
+  if(G.chat||G.busy||!(G.state==='foot'||G.state==='ride')||G.hact||G.sit||G.course||T-G.lastNpcTalk<18)return;
+  const {per}=socialTargets();if(!per||!per.ent.name)return;if(per.spokeT&&T-per.spokeT<90)return;if(Math.random()>.45)return;
+  const c=EQ.Chat.profile(per);const line=EQ.Chat.opener(c,G.state==='ride');c.pending=line;per.spokeT=T;G.lastNpcTalk=T;per.talkT=3.5;per.talkPose='talk';
+  msg('💬 '+c.name+'<small>“'+line+'” · tocca 💬 per rispondere</small>',4);EQ.sfx.click();}
 function startPet(o){
   const p=new V3();(o.head||o.root).getWorldPosition(p);
   G.ia={kind:o.low?'petlow':'pet',t:2.6,tx:p.x,tz:p.z,o};
@@ -1297,7 +1324,7 @@ function driveUpdate(dt){
     A.push({id:'horn',icon:V.car||V.kind==='moto'?'📯':'🔔',label:V.car||V.kind==='moto'?'Clacson':'Campanello',fn:()=>{(V.car||V.kind==='moto'?EQ.sfx.honk2:EQ.sfx.bikebell)();}});
     setActions(A);}
 }
-function travel(to,from,noFade,text){
+function travel(to,from,noFade,text){closeChat();
   G.inside=false;G.hact=null;P.root.visible=true;setNear(.22);
   $('trip').classList.remove('on');['pause','results'].forEach(k=>$(k).classList.remove('on'));
   const txt=text||(to==='yard'?'Si torna al maneggio…':PLACE[to][2]);
@@ -1699,7 +1726,7 @@ function frame(now){
     else if(G.state==='results'||G.state==='modal'){if(G.cur&&G.cur.where==='ride'){const inpSave=G.lock;G.lock=1;rideUpdate(dt);G.lock=inpSave;}ppos=G.cur?G.cur.root.position:P.root.position;}
     else ppos=G.cur&&G.cur.where==='ride'?G.cur.root.position:P.root.position;
     if(G.state!=='paused'){
-      if(G.chased&&T-G.chased>.5)G.chased=0;idleHorses(dt);updateFallen(dt);emUpdate(dt);vetUpdate(dt);glassFX.update(dt,-9);if(G.slowT>0){G.slowT-=dt;if(G.slowT<=0)msg('Ora puoi tornare a galoppare 🐎',1.8);}if(G.state!=='menu')ambient(dt);
+      if(G.chased&&T-G.chased>.5)G.chased=0;idleHorses(dt);updateFallen(dt);emUpdate(dt);vetUpdate(dt);npcChatter(dt);glassFX.update(dt,-9);if(G.slowT>0){G.slowT-=dt;if(G.slowT<=0)msg('Ora puoi tornare a galoppare 🐎',1.8);}if(G.state!=='menu')ambient(dt);
       G.standers.forEach(n=>{if(n.root.parent){const p=(G.state==='ride'||G.state==='drive')?{x:R.x,z:R.z}:{x:F.x,z:F.z};const q=n.root.position;n.root.rotation.y+=U.wrapA(Math.atan2(p.x-q.x,p.z-q.z)-n.root.rotation.y)*Math.min(1,dt*2);n.pose(dt,Math.sin(T*.6)>.8?'wave':'stand',{});}});
       W().update(dt,T,ppos?{x:ppos.x,z:ppos.z}:null);
       for(const k in FX)FX[k].update(dt,k==='dust'?.4:k==='heart'?1:-9);

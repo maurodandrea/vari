@@ -154,6 +154,19 @@
   .pname input{flex:1;min-width:0;padding:8px 12px;border-radius:12px;border:2px solid #e3d9bd;background:#fff;font-size:18px;font-weight:600;color:#2b3a24}
   .gsel{display:flex;gap:8px;margin-bottom:10px}.gbtn{flex:1;padding:11px;border-radius:14px;background:#f1ecdc;font-size:18px;font-weight:600;color:#2b3a24;border:3px solid transparent}.gbtn.sel{border-color:#ff9f1c;background:#fff4dc}
   .gtog{width:44px;height:44px;border-radius:50%;background:#f1ecdc;font-size:24px}
+  #chat{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(96vw,470px);height:min(58vh,480px);z-index:30;display:none;flex-direction:column;background:#fffaf0;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;font-family:inherit}
+  #chat.on{display:flex}
+  .chHead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:linear-gradient(180deg,#4f9a45,#367a30);color:#fff;font-weight:700;font-size:17px}
+  .chHead button{background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:32px;height:32px;font-size:16px}
+  #chLog{flex:1;overflow-y:auto;padding:10px 10px 4px;display:flex;flex-direction:column;gap:6px}
+  .bub{max-width:82%;padding:8px 12px;border-radius:16px;font-size:15px;line-height:1.3;color:#2b3a24;background:#efe8d4;align-self:flex-start;border-bottom-left-radius:4px}
+  .bub.me{align-self:flex-end;background:#ffd98a;border-bottom-left-radius:16px;border-bottom-right-radius:4px}
+  .bub.typing{opacity:.7;font-style:italic}
+  #chQuick{display:flex;gap:6px;overflow-x:auto;padding:4px 10px;flex-shrink:0}
+  #chQuick button{flex-shrink:0;padding:6px 10px;border-radius:14px;background:#f1ecdc;font-size:13px;color:#2b3a24;border:2px solid #e3d9bd;white-space:nowrap}
+  .chIn{display:flex;gap:6px;padding:8px 10px 10px;flex-shrink:0}
+  .chIn input{flex:1;font-size:16px;padding:10px 12px;border-radius:14px;border:2px solid #d9cfb4;background:#fff;color:#2b3a24}
+  .chIn button{width:46px;border-radius:14px;background:linear-gradient(180deg,#ffb347,#ff9f1c);color:#fff;font-size:20px;font-weight:700}
   #avatarBox{justify-content:flex-end;background:linear-gradient(rgba(0,0,0,0) 35%,rgba(15,35,18,.35))}
   #avatarBox .card{width:min(96vw,470px);max-height:50vh;overflow-y:auto;padding:12px 12px 10px;text-align:center}
   #avatarBox .gsel{margin:6px 0}#avatarBox .gbtn{padding:7px;font-size:15px}
@@ -302,17 +315,22 @@
   <div class="avbtns"><button class="btn alt" id="avRnd">🎲 Casuale</button><button class="btn org" id="avOk">Fatto ✓</button></div>
 </div></div>
 
+<div id="chat"><div class="chHead"><span id="chName">💬</span><button id="chClose">✕</button></div>
+  <div id="chLog"></div><div id="chQuick"></div>
+  <div class="chIn"><input id="chIn" maxlength="140" placeholder="Scrivi un messaggio…" autocomplete="off" enterkeyhint="send"><button id="chSend">➤</button></div></div>
+
 <div id="fade"><span id="fadeTx"></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <script>if(!window.THREE){document.getElementById('loadTx').innerHTML='Impossibile caricare il motore 3D.<br>Controlla la connessione e ricarica la pagina.';}</script>
-<script src="js/core.js?v=51"></script>
-<script src="js/models.js?v=51"></script>
-<script src="js/npc.js?v=51"></script>
-<script src="js/worlds.js?v=51"></script>
-<script src="js/agents.js?v=51"></script>
-<script src="js/game.js?v=51"></script>
+<script src="js/core.js?v=52"></script>
+<script src="js/models.js?v=52"></script>
+<script src="js/npc.js?v=52"></script>
+<script src="js/worlds.js?v=52"></script>
+<script src="js/agents.js?v=52"></script>
+<script src="js/chat.js?v=54"></script>
+<script src="js/game.js?v=52"></script>
 </body>
 </html>
